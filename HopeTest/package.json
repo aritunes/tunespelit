@@ -1,0 +1,15 @@
+{
+  "name": "project-skyline",
+  "version": "0.10.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node test/rules.mjs && node test/layout.mjs && node test/diagnostics.mjs",
+    "playtest": "node test/playthrough.cjs"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}
