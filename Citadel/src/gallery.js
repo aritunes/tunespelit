@@ -7,13 +7,13 @@ export function gallery({S,scene,root,rotor,box,put,ring,mat,led,dark,copper,oak
   const fixed=new T.Group();root.add(fixed);
   const tex=(name,color,metalness,roughness)=>{
     const m=mat(color,metalness,roughness);
-    m.map=S[name].map;m.normalMap=S[name].normal;m.normalScale.set(.66,.66);
+    m.map=S[name].map;m.bumpMap=S[name].map;m.bumpScale=.002;
     return m;
   };
   const slab=tex('concrete',0xada699,.05,.79),tile=tex('floor',0xc3bcb0,.21,.33);
   const steel=tex('metal',0x505150,.63,.36),stone=tex('rock',0x88857a,.06,.81);
   const gold=tex('metal',0xe8a368,.65,.29), lamp=led(0xffdfa5),groove=mat(0x191c1e);
-  oak.map=S.oak.map;oak.normalMap=S.oak.normal;
+  oak.map=S.oak.map;oak.bumpMap=S.oak.map;oak.bumpScale=.0018;
   rim.map=S.metal.map;rim.normalMap=S.metal.normal;
   water.normalMap=S.sea?.normal||S.floor.normal;water.roughness=.29;water.metalness=.13;water.normalScale.set(.27,.27);
   const wall=(...a)=>box(...a,structure),prop=(...a)=>box(...a,fixed);
@@ -84,7 +84,7 @@ export function gallery({S,scene,root,rotor,box,put,ring,mat,led,dark,copper,oak
   sign(31.46,3.53,1.63,.88,.34,'SERVICE    /    02','PRINTER');
   // A continuous sheet breaks into droplets at the lower channel.
   const sheet=new T.MeshStandardMaterial({color:0xbce7ed,transparent:true,opacity:.35,roughness:.11,metalness:.28,depthWrite:false});
-  const spill=box(32.5,6.35,1.51,.44,.03,2.28,sheet);
+  const spill=box(32.5,6.35,1.51,.44,.03,2.28,sheet,root);
   tube([45.5,11,2.9],[37.5,10,2.5],.121,copper);
   tube([37.5,10,2.5],[32.5,7,2.35],.121,copper);
   tube([45.5,11,.2],[45.5,11,2.9],.145,steel);
@@ -94,7 +94,7 @@ export function gallery({S,scene,root,rotor,box,put,ring,mat,led,dark,copper,oak
   const lightWell=new T.PointLight(0xffc688,0,5);
   lightWell.position.set(29.3,2.95,-3.65);
   root.add(lightWell);
-  const basin=box(32.65,7,.28,1.58,5.65,.03,water);
+  const basin=box(32.65,7,.28,1.58,5.65,.03,water,root);
   const spray=new T.InstancedMesh(new T.SphereGeometry(1,4,3),sheet,85);
   spray.frustumCulled=false;root.add(spray);
   const drop=new T.Object3D();

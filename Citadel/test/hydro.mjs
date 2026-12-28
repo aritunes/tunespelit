@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {freshHydro,perform,beats} from '../src/hydro.js';
-import {newState,restore,serialise} from '../src/rules.js';
+import {newState,restore,serialise,board,landed,shipObjective} from '../src/rules.js';
 for(const placement of ['untouched','shelf','table','held'])for(const closed of [false,true]){
  let s=newState();s.hydro=freshHydro();
  const use=id=>{
@@ -27,3 +27,16 @@ for(const placement of ['untouched','shelf','table','held'])for(const closed of 
  assert.equal(perform(s.hydro,'cabinet'),undefined);
  console.log('5 W',placement,closed?'dry':'exposed');
 }
+const orbit=newState();
+orbit.era=2280;orbit.branch='NONE';
+landed(orbit);
+orbit.ship.done=false;
+assert.equal(board(orbit).ok,true);
+orbit.returnRoute={...freshHydro(),viaShip:true,step:'kit',sealed:true};
+assert.equal(board(orbit).ok,false);
+assert.equal(shipObjective(orbit).id,'scubes');
+orbit.returnRoute.cubes=true;
+const loaded=restore(serialise(orbit));
+assert.deepEqual(loaded.returnRoute,orbit.returnRoute);
+assert.equal(board(loaded).ok,true);
+console.log('Orbit cargo and return save passed');

@@ -94,7 +94,7 @@ let env = null; function bakeEnv() { sky.update(renderer, time, true); const e =
 // ---------------------------------------------------------------- planar mirror for the polished (and later flooded) floor
 const mirrorRT = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 0, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), mCam = new THREE.PerspectiveCamera(); const noMirror = new THREE.DataTexture(new Uint8Array(4), 1, 1); noMirror.needsUpdate = true; shared.uMirror.value = noMirror;
 function renderMirror() {
-  const on = opts.quality !== 'low' && W.groups.L1.visible && player.y > -0.5 && !story.fly && camera.position.y > 0.2 && camera.position.y < 9; shared.uMirrorOn.value = 0; shared.uMirror.value = noMirror; if (!on) return;
+  const on = opts.quality !== 'low' && W.groups.L1.visible && (G.state.hydro?player.z===0:player.y > -0.5) && !story.fly && camera.position.y > 0.2 && camera.position.y < 9; shared.uMirrorOn.value = 0; shared.uMirror.value = noMirror; if (!on) return;
   // reflect the camera in y = 0, then flip the image so the floor can read it by screen position
   mCam.position.set(camera.position.x, -camera.position.y, camera.position.z); mCam.rotation.order = 'YXZ'; mCam.rotation.set(-camera.rotation.x, camera.rotation.y, -camera.rotation.z); mCam.updateMatrixWorld(); mCam.projectionMatrix.copy(camera.projectionMatrix); mCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
   const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.0).applyMatrix4(mCam.matrixWorldInverse), c = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), e = mCam.projectionMatrix.elements, q = new THREE.Vector4((Math.sign(c.x) + e[8]) / e[0], (Math.sign(c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); c.multiplyScalar(2 / c.dot(q)); e[2] = c.x; e[6] = c.y; e[10] = c.z + 1 - 0.003; e[14] = c.w;
@@ -136,7 +136,12 @@ const above = () => player.z > -5.6 || CO.south(player);
 const G = { W, ui, audio, player, solids, sky, camera, opts, state: R.newState(), moodName: 'arrive', mood: (from, to, secs) => setMood(to, secs), shake: k => { if (!opts.calm) shakeK = Math.max(shakeK, k); },
   save() { if (G.state === stormRun) return; const s = G.state, z = s.hydro?hydro.zone():zoneAt(player.x, player.y, player.z); if (z !== 'lift' && z !== 'void') s.checkpoint = { x: player.x, y: player.y, z: player.z, yaw: player.yaw }; store.set(SAVE_KEY, R.serialise(s)); },
   askCommit() { const s = G.state, b = R.pendingBranch(s); $('cText').textContent = { WP: 'The closure panel is on the Workshop inlet. The Archive vent is open.', AR: 'The closure panel is on the Archive vent. The Workshop inlet is open.', NONE: 'The panel is still stowed. Continue with the essential kit secured?' }[b]; $('cBranch').textContent = { WP: 'Protect the Workshop', AR: 'Protect the Archive', NONE: 'Leave both open' }[b]; pause('commit'); },
-  eraCut, endCard, keyName: () => KEY(), toSky() { setMood('dawn2280'); bakeEnv(); zone = 'coast'; cull(1); ambience(1); }, landing(skip) { ui.fade(1, 0.8); cut = { t: 16.2, n: 7, land: true, soft: !skip }; input.active = false; }, input, device: () => input.device, falling: () => falling > 0, recover(t) { if (!falling) { falling = 0.001; back = t; ui.fade(1, 0.35); } } };
+  eraCut, endCard, keyName: () => KEY(), toSky() {
+    if(G.state.returnRoute){
+      G.podParent=W.groups.pod.parent;scene.add(W.groups.pod);
+      W.root.visible=false;hydro.approach(true);
+    }
+    setMood('dawn2280'); bakeEnv(); zone = 'coast'; cull(1); ambience(1); }, landing(skip) { ui.fade(1, 0.8); cut = { t: 16.2, n: 7, land: true, soft: !skip }; input.active = false; }, input, device: () => input.device, falling: () => falling > 0, recover(t) { if (!falling) { falling = 0.001; back = t; ui.fade(1, 0.35); } } };
 const feel = G.feel = makeFeel({ opts, input, audio, player, camera, scene });
 let stepCursor=0, stormRun=null, fan=true, storedWater=0, wheel=0, wheelAt=-1;
 function updateFloor(dt) {
@@ -157,12 +162,14 @@ feel.splash=(t,strength,side)=>{
   const p=shared.uWake.value[stepCursor++%5];
   p.set(player.x-.115*side*Math.sin(player.yaw), -player.y-.115*side*Math.cos(player.yaw), t, .6+.55*strength);
 };
-const story = makeStory(G); W.G = G; const hydro = makeHydro(G, scene, begin, S);
+const story = makeStory(G); G.story=story; W.G = G; const hydro = makeHydro(G, scene, begin, S, shared);
 const coach = makeCoach({ opts, save: () => saveOpts(), ui, input });
 const act = i => { coach.C.used++; if (holdOf(i)) coach.C.heldDone = true; $('toast').classList.remove('on'); i.act(); const d = $('dot'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); focus = null; };
 
 const SHIP_AT = () => { const p = SH.P(...SH.STAND, 0); return { x: p[0], y: p[1], z: p[2], yaw: Math.PI / 2 }; };
-function begin(state, at) { hydro.root.visible=!!state.hydro; W.root.visible=!state.hydro;player.S=state.hydro?hydro.collision:solids;
+function begin(state, at) {
+  if(G.podParent){G.podParent.add(W.groups.pod);G.podParent=null}
+  hydro.approach(false);hydro.root.visible=!!state.hydro; W.root.visible=!state.hydro;player.S=state.hydro?hydro.collision:solids;
   sky.far.rotation.y=0;
   G.stormCart=state===stormRun && state.era===2280;
   if(state!==stormRun)fan=true;
@@ -189,6 +196,15 @@ function cutTick(dt) {
   // that was the same room. She is not in it yet: she is four hundred kilometres above it, waking up
   if (!cut.land) return step(7, 17.4, () => { locked = null; const L = SHIP_AT(); player.place(L.x, L.y, L.z, L.yaw, 1.05); zone = 'wake'; safe = [L.x, L.y, L.z, L.yaw]; setMood('orbit'); bakeEnv(); cull(1); ambience(1); ui.fade(0, 3.2); cut = null; input.active = true; input.flush(); story.introShip(); });
   // flown or skipped, this is the only way down to the ground, so both arrive exactly the same
+  if(G.state.returnRoute && cut.n===7 && cut.t>=17.2){
+    const s=G.state;
+    story.landed();s.hydro=s.returnRoute;s.returnRoute=null;
+    s.arrived=s.isolated=true;s.known=['atrium','terrace'];
+    begin(s,{x:-45,y:66.5,z:9.5,yaw:-Math.PI/2});
+    setMood('dawn2280');G.save();ui.clearLines();
+    ui.say('2280','On solid ground. The scanner is on the supply stand beside the capsule.');
+    return;
+  }
   step(7, 17.2, () => { locked = null; story.landed(); if (cut.soft) cut.t = 18.6; const L = CO.LAND_AT; player.place(L.x, L.y, L.z, L.yaw, 0.06); zone = 'clearing'; safe = [L.x, L.y, L.z, L.yaw]; setMood('dawn2280'); bakeEnv(); cull(1); ambience(1); });
   step(8, 18.6, () => { if (!cut.soft) { audio.play('touch'); G.shake(0.8); } audio.bed('descent', 0, 0.25); }); step(9, 20.2, () => { ui.fade(0, 2.6); cut = null; input.active = true; input.flush(); G.save(); story.introDown(); });
 }
@@ -300,8 +316,10 @@ const qb = $('oQ'), qs = () => { qb.textContent = 'Picture: ' + (opts.quality ==
 let titlePitch = 0.09; const saved = () => R.restore(store.get(SAVE_KEY) || ''); let menuFrom = 'title';
 const title = () => { titlePitch = W.people.founder?.visible ? 0.09 : player.pitch; const s = saved(); $('bCont').hidden = !(s && (s.looked || s.briefed || s.era === 2280)); if (!$('bCont').hidden) $('bCont').textContent = `Continue in ${s.era}`; ui.show('title'); };
 $('bCont').onclick = () => begin(saved()); const fresh = () => { store.del(SAVE_KEY); begin(R.newState(), { x: -5, y: 0.75, z: 0, yaw: innerWidth < innerHeight ? 2.04 : 1.84 }); ui.fade(1, 0); cut = { t: 0, n: 0, open: true }; input.active = false; coach.C.walked = coach.C.turned = 0; story.intro60(); }; $('bLegacy').onclick = fresh;
-$('bNew').onclick = () => {
-  const s=R.newState(); s.hydro=freshHydro(); s.briefed=true;
+$('bNew').onclick = () => startLight(false);
+$('bOrbit').onclick = () => startLight(true);
+function startLight(viaShip){
+  const s=R.newState(); s.hydro=freshHydro(); s.hydro.viaShip=viaShip; s.briefed=true;
   begin(s,{x:16.5,y:25.5,z:0,yaw:Math.PI});
   G.save();ui.say('2060','The last tour of the evening. Find the lit desk at Reception.');
 };

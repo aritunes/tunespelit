@@ -18,7 +18,7 @@ export const RULES = Object.freeze({
 });
 
 export const newState = () => ({
-  v: 1, era: 2060, hydro: null,
+  v: 1, era: 2060, hydro: null, returnRoute:null,
   // --- 2060
   briefed: false,              // the evening report, read or walked past
   looked: false,
@@ -130,10 +130,10 @@ export function shipPrint(s) { const b = s.ship; if (b.fitting !== 'none') retur
 export function takeFitting(s) { if (s.ship.fitting !== 'tray') return no('Nothing in the tray.'); s.ship.fitting = 'held'; return ok(); }
 export function fitHatch(s) { const f = s.ship.fitting; if (f === 'fitted') return no('The hatch is free.'); if (f !== 'held') return no('The hatch fitting is cracked through. The printer can make another.'); s.ship.fitting = 'fitted'; return ok(); }
 export function stow(s, id) { if (s.ship.fitting !== 'fitted') return no('The capsule hatch is still shut.'); if (!CARGO.includes(id) || s.ship.cargo.includes(id)) return no('Already aboard.'); s.ship.cargo.push(id); return ok({ left: CARGO.length - s.ship.cargo.length }); }
-export function board(s) { const b = s.ship; if (b.fitting !== 'fitted') return no('The hatch is still shut.'); if (b.cargo.length < CARGO.length) return no('Not without the surface equipment. It is on the rack in Maintenance.'); if (!b.heard) return no('There is a stored transmission on the console by the window. It has the coordinates.'); return ok(); }
+export function board(s) { const b = s.ship; if (b.fitting !== 'fitted') return no('The hatch is still shut.'); if (b.cargo.length < CARGO.length) return no('Not without the surface equipment. It is on the rack in Maintenance.'); if (!b.heard) return no('There is a stored transmission on the console by the window. It has the coordinates.'); if(s.returnRoute&&!s.returnRoute.cubes)return no('The sealed memory cubes are still beside the console.'); return ok(); }
 // flown or skipped, the capsule comes down to exactly this
 export function landed(s) { Object.assign(s.ship, { woke: true, heard: true, done: true, fitting: 'fitted', battery: 'printer', cargo: [...CARGO] }); return ok(); }
-export function shipObjective(s) { const b = s.ship; return !b.woke ? { id: 'wake', text: 'Release the lid.' } : b.fitting === 'none' ? b.battery === 'mount' ? { id: 'sbattery', text: 'Take the ship battery off its mount.' } : { id: 'sprint', text: b.battery === 'held' ? 'Connect the battery to the printer in Maintenance.' : 'Print a new hatch fitting.' } : b.fitting === 'tray' ? { id: 'sprint', text: 'Take the fitting from the printer.' } : b.fitting === 'held' ? { id: 'shatch', text: 'Fit it beside the capsule hatch.' } : !b.heard ? { id: 'smessage', text: 'Play the stored transmission.' } : b.cargo.length < CARGO.length ? { id: 'scargo', text: `Load the surface equipment. ${b.cargo.length} of 3 aboard.` } : { id: 'sboard', text: 'Strap in.' }; }
+export function shipObjective(s) { const b = s.ship; return !b.woke ? { id: 'wake', text: 'Release the lid.' } : b.fitting === 'none' ? b.battery === 'mount' ? { id: 'sbattery', text: 'Take the ship battery off its mount.' } : { id: 'sprint', text: b.battery === 'held' ? 'Connect the battery to the printer in Maintenance.' : 'Print a new hatch fitting.' } : b.fitting === 'tray' ? { id: 'sprint', text: 'Take the fitting from the printer.' } : b.fitting === 'held' ? { id: 'shatch', text: 'Fit it beside the capsule hatch.' } : !b.heard ? { id: 'smessage', text: 'Play the stored transmission.' } : s.returnRoute&&!s.returnRoute.cubes ? {id:'scubes',text:'Load the sealed memory cubes beside the transmission console.'} : b.cargo.length < CARGO.length ? { id: 'scargo', text: `Load the surface equipment. ${b.cargo.length} of 3 aboard.` } : { id: 'sboard', text: 'Strap in.' }; }
 
 // ---- the way in. Nothing on it can be lost and none of it is needed below.
 export const pulse = t => { const p = RULES.pulse, n = p.quiet + p.warn + p.live, u = ((t % n) + n) % n; return u < p.quiet ? 'quiet' : u < p.quiet + p.warn ? 'warn' : 'live'; };

@@ -6,7 +6,7 @@ A browser playtest built on the AriTunes v0.12 renderer and the original HOPE v0
 
 ## First Light
 
-Choose **First Light · 2060**. Walk into Reception and look at the terminal. Use WASD to move, mouse to look, E to interact, M for the wrist map, H for directions, F for the lamp and Esc to pause. Hold E when prompted. Music has its own slider under Options.
+Choose **First Light · direct** to return on the ground, or **First Light · via orbit** to wake aboard ship after the 2060 tutorial. Hold Use to open the pod. Move the battery to Maintenance, print and fit the hatch part, listen to the console and load the sealed cubes beside it. Collect the drone, battery and solar module on the rack. Use the capsule seat for descent. Hold Use to skip the flight. Walk into Reception and look at the terminal. Use WASD to move, mouse to look, E to interact, M for the wrist map, H for directions, F for the lamp and Esc to pause. Hold E when prompted. Music has its own slider under Options.
 
 1. Scan the module, lift it and seat it. Go through the rear door to the main spine, then enter the Atrium.
 2. Answer the radio. Return to Reception for shelter whenever you are ready. The cup and the outdoor diversion are independent, optional choices.

@@ -11,7 +11,7 @@ const KITYAW = 2.4, AI = 'HELPER', ME = 'FOUNDER';
 // The Founder's message, word for word from the pack (docs 04 and 12): sent here, and heard again there.
 const OPENING = "This is Dad. I'm sending the coordinates while I still can. If you ever make it back, come to the facility. And whatever happens, don't give up hope.";
 export const GOAL = {
-  wake: SH.P(...SH.AT.lid), sbattery: SH.P(...SH.AT.battery), sprint: SH.P(...SH.AT.printer), shatch: SH.P(...SH.AT.hatch), smessage: SH.P(...SH.AT.console), scargo: SH.P(...SH.AT.drone), sboard: SH.P(...SH.AT.seat),
+  wake: SH.P(...SH.AT.lid), sbattery: SH.P(...SH.AT.battery), sprint: SH.P(...SH.AT.printer), shatch: SH.P(...SH.AT.hatch), smessage: SH.P(...SH.AT.console), scubes: SH.P(14.46,13.16,1.22), scargo: SH.P(...SH.AT.drone), sboard: SH.P(...SH.AT.seat),
   arrive: AT.desk, look: [23.4, 6.8, 0], power: AT.board, kit: AT.cart, panel: AT.rack, place: AT.ventAR, commit: AT.desk, message: AT.desk, retreat: [-15, 5, 0],
   coast: [26.4, 2, 0], receiving: AT.printer, recharge: AT.solar, core: AT.core, light: AT.core, after: [23, 7, 0],
 };
@@ -22,6 +22,7 @@ const HINTS = {
   sprint: ['The printer in Maintenance can make the part.', 'It needs the ship battery. The dock is on the same bench, to its left.', 'Through the passage into Maintenance. Dock the battery on the bench, use the printer, then take the fitting from it.'],
   shatch: ['The fitting goes beside the capsule hatch.', 'The hatch is the amber-framed door at the far end of Maintenance.', 'Use the panel just left of the hatch.'],
   smessage: ['A light is blinking under the window.', 'The console holds one stored transmission. It carries the coordinates.', 'Go to the console at the window and play it.'],
+  scubes: ['Look beside the transmission console.', 'The small carrier holds three sealed cubes.'],
   scargo: ['Three cases have to come down with you.', 'They are on the rack beside the passage door: the drone, the battery, the solar module.', 'Use each of the three cases. They go to their mounts in the capsule.'],
   sboard: ['Everything is aboard.', 'The seat faces the capsule window.', 'Go through the hatch and use the seat.'],
   arrive: ['The terminal in Reception is lit.', 'It keeps a report of the day. It says what is left to do tonight.', 'Walk up to the lit screen in the middle of Reception, put the dot on it and use it.'],
@@ -114,6 +115,24 @@ export function makeStory(G) {
   add({ id: 's-message', p: sp('console'), r: 0.6, reach: 2.6, when: () => up() && st.frag <= 0, label: () => s.ship.heard ? 'Play it again' : 'Play the stored transmission', act() {
     const first = !s.ship.heard; s.ship.heard = true; ui.clearLines(); st.frag = 11; audio.play('tick'); audio.bed('static', 0.22, 0.2); audio.bed('carrier', 0.12, 0.2); say(`"${OPENING}"`, 'STORED TRANSMISSION', 10.5); if (first) say('The coordinates are recoverable. There is no confirmed signal from the surface.', AI, 6); G.save(); } });
   for (const [id, name] of SH.CARGO) add({ id: 's-' + id, p: sp(id), r: 0.36, reach: 2.6, when: () => up() && !s.ship.cargo.includes(id), label: () => `Load: ${name.toLowerCase()}`, act() { const r = R.stow(s, id); if (!good(r, 'slab')) return; ui.toast(r.left ? `${name} aboard, ${r.left} to go` : `${name} aboard. That is everything.`); shipLook(); G.save(); } });
+  const rack=new THREE.Group(); W.root.add(rack);rack.position.copy(V(...GOAL.scubes));rack.visible=false;
+  function sleeve(x,y,z,w,h,d,color,lit=false){
+    const m=lit?new THREE.MeshBasicMaterial({color}):new THREE.MeshStandardMaterial({color,roughness:.34,metalness:.3});
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+    mesh.position.set(x,y,z);rack.add(mesh);
+  }
+  sleeve(.2,-.12,0,.54,.07,.87,0x303636);
+  sleeve(.46,.005,0,.03,.35,.87,0x283336);
+  for(const z of [-.26,0,.26]){
+    sleeve(.074,.022,z,.225,.217,.22,0xc3b89e);
+    for(const a of [-1,1])sleeve(.074,.022,z+.085*a,.242,.222,.022,0x413b32);
+    sleeve(-.041,.039,z,.014,.028,.112,0xa0efff,true);
+  }
+  add({id:'s-cubes',p:GOAL.scubes,r:.38,when:()=>up()&&s.returnRoute&&!s.returnRoute.cubes,
+    label:()=> 'Load sealed memory cubes',act(){
+      s.returnRoute.cubes=true;rack.visible=false;audio.play('clunk');G.save();
+      ui.toast('Seals intact. Memory cubes aboard.');
+    }});
   add({ id: 's-seat', p: sp('seat'), r: 0.7, reach: 2.4, when: () => up() && s.ship.fitting === 'fitted', label: () => 'Strap in', act() { if (!good(R.board(s), 'clunk')) return; G.save(); startRide(); } });
   // every movable thing aboard, put where the state says it is
   function shipLook(all) { const b = s.ship, moved = !all && st.shipBat !== b.battery, fitted = !all && b.fitting === 'fitted' && !D.fitted.visible; if (b.battery === 'held') G.feel.hold('shipBat', D.battery, [-0.40, -0.50, -0.86], [0.12, 0.42, 0]); else if (b.fitting === 'held') G.feel.hold('fitting', D.pr.part, [-0.30, -0.30, -0.74], [0.5, 0.5, 0.1]); else if (/shipBat|fitting/.test(G.feel.holding())) G.feel.hold(null); st.shipBat = b.battery; if (!all) for (const id of b.cargo) if (D.cargo[id].visible) G.feel.take(D.cargo[id]); D.battery.visible = b.battery !== 'held'; const p = D.battAt[b.battery]; if (p) { D.battery.position.copy(V(p[0], p[1], p[2])); D.battery.rotation.y = p[3]; } D.pr.part.visible = b.fitting === 'tray'; D.pr.part.scale.setScalar(1); D.fitted.visible = b.fitting === 'fitted'; if (moved && p) G.feel.put(D.battery); if (fitted) G.feel.put(D.fitted); for (const [i, [id]] of SH.CARGO.entries()) { const on = b.cargo.includes(id); D.cargo[id].visible = !on; D.podIn[id].visible = on; D.ready[i].color.copy(on ? D.ready[i].userData.on : BLK); }
@@ -136,11 +155,15 @@ export function makeStory(G) {
     c.hold = i.use && t > 1.2 ? c.hold + dt / 0.9 : 0; ui.prompt(t > 1.2 && (t < 9 || c.hold > 0) ? 'Skip the descent  (hold)' : null, G.keyName(), { k: Math.min(1, c.hold) }); if (c.hold >= 1) return finishRide(true); if (t >= RIDE.end) return finishRide(false);
     const heat = sm((t - 25) / 7) * (1 - sm((t - 35) / 5)), cloud = sm((t - 37.5) / 3) * (1 - sm((t - 42) / 4)), loud = Math.max(heat, 0.35 * sm((t - 36) / 3)); U.uHeat.value = heat; U.uCloud.value = cloud; circ('entry', heat * (calm ? 0.8 : 0.8 + 0.2 * Math.sin(t * 23) * Math.sin(t * 9.1)), 30); if (t > 8 && t < RIDE.down) audio.bed('descent', 0.05 + loud * 0.95, 0.4); if (heat > 0.05 && !calm) G.shake(heat * 0.62);
     if (t < RIDE.swap) { const a = sm((t - 6) / 24), b = sm((t - 14) / 24); D.hull.position.copy(D.hullAt); D.hull.position.x -= 0.4 * a; D.hull.position.y += -2 * a - 60 * a * a; D.hull.position.z += -55 * a * a; D.hull.position.x -= 40 * a * a; W.space.set(1.2 - 0.185 * b, 4.5 - 2.5 * b + 4 * sm((t - 26) / 10)); movePod(D.home, 0, 0, calm ? 0 : 0.05 * Math.sin(t * 0.4) * sm((t - 6) / 4)); }
-    else { if (!c.sky) { c.sky = true; G.toSky(); D.dim(0.4); } const k = Math.min(1, (t - RIDE.swap) / (RIDE.down - RIDE.swap)), h = (1 - k) ** 2.1, side = (1 - sm(k * 1.12)); const at = END.clone(); at.y += 420 * h; at.x += -Math.cos(YAW) * 520 * side ** 1.4; at.z += Math.sin(YAW) * 520 * side ** 1.4; if (!calm) { at.x += Math.sin(t * 1.3) * 0.5 * h; } movePod(at, YAW, 0.34 * sm((1 - k) * 3) , calm ? 0 : 0.03 * Math.sin(t * 0.7) * (1 - k)); W.dyn.lander.visible = false; const dust = sm((t - RIDE.down + 3.2) / 3.4); U.uCloud.value = Math.max(cloud, dust * 0.72); }
+    else { if (!c.sky) { c.sky = true; G.toSky(); D.dim(0.4); } const k = Math.min(1, (t - RIDE.swap) / (RIDE.down - RIDE.swap)), h = (1 - k) ** 2.1, side = (1 - sm(k * 1.12)); const flight=s.returnRoute?-.86:YAW;
+    const at = s.returnRoute?V(-46,67.5,10.26):END.clone();
+    at.y += (s.returnRoute?275:420)*h;
+    at.x -= Math.cos(flight)*520*side**1.4;
+    at.z += Math.sin(flight)*520*side**1.4; if (!calm) { at.x += Math.sin(t * 1.3) * 0.5 * h; } movePod(at, flight, (s.returnRoute?.46:.34) * sm((1 - k) * 3) , calm ? 0 : 0.03 * Math.sin(t * 0.7) * (1 - k)); W.dyn.lander.visible = false; const dust = sm((t - RIDE.down + 3.2) / 3.4); U.uCloud.value = Math.max(cloud, dust * 0.72); }
   }
   function finishRide(skip) { ui.prompt(null); ui.clearLines(); audio.bed('descent', skip ? 0.5 : 0, 0.3); G.landing(skip); }
   function landed() { R.landed(s); D.dim(1); T.scene = null; movePod(D.home, 0, 0); W.dyn.lander.visible = true; shipLook(true); audio.bed('descent', 0, 0.3); audio.bed('hvac', 0); audio.bed('alarm', 0); }
-  function shipTick(dt, zone) {
+  function shipTick(dt, zone) { rack.visible=!!s.returnRoute&&!s.returnRoute.cubes;
     const near = Math.min(1, Math.hypot(player.x - GOAL.smessage[0], player.y - GOAL.smessage[1]) / 5), quiet = T.scene?.kind === 'ride' ? 0 : st.frag > 0 ? 0.08 : 0.25 + 0.75 * near; audio.bed('hvac', 0.22 * quiet, 0.8); audio.bed('machine', 0.16 * quiet, 0.8); audio.bed('alarm', s.ship.battery === 'printer' ? 0 : 0.16 * quiet, 0.8);
     const want = s.ship.fitting === 'fitted' ? 1 : 0; if (st.hatch !== want) { st.hatch = Math.min(1, st.hatch + dt * 0.9); D.hatch.position.x = SH.ORIGIN[0] + sm(st.hatch) * 1.32; }
     if (st.shipT >= 0) { st.shipT += dt; const k = Math.min(1, st.shipT / R.RULES.printSeconds), a = st.shipT * 5.2, P = D.pr; P.part.visible = true; P.part.scale.set(1, Math.max(0.03, k), 1); const xx = P.x + Math.sin(a * 0.37) * 0.09; P.bar.position.copy(V(xx, P.y, P.z + 0.13 + k * 0.06)); P.head.position.copy(V(xx, P.y + Math.sin(a) * 0.13, P.z + 0.08 + k * 0.06)); if (k >= 1) { st.shipT = -1; audio.bed('print', 0, 0.1); audio.play('chime'); shipLook(); say('Done. It is still warm.'); } }
@@ -257,7 +280,7 @@ export function makeStory(G) {
 
   // ---------------------------------------------------------------- per frame
   const T = { align: null, fly: null, scene: null, sceneTick, landed, flyTick, land, story: st, items: I, cart, lift, power, drawBoard, setPanel, release, grab, startStorm,
-    enter(state) { s = state; st.hello = null; st.read = false; ui.page(null); T.fly = null; T.scene = null; st.frag = 0; shipLook(true); W.dyn.lander.visible = s.era === 2280; if (s.era === 2280 && !s.ship.done && !s.ship.woke) T.scene = { kind: 'lie', t: 0, p: E0 }; for (const k of ['hvac', 'machine', 'print', 'descent', 'static', 'carrier']) audio.bed(k, 0); for (const m of Object.values(W.dyn.marks)) m.visible = false; audio.bed('rotor', 0); audio.bed('buzz', 0); st.pulse = 0; st.ph = ''; W.dyn.drone.visible = !s.drone.held; st.storm = -1; st.first = -1; st.idx = st.idx0 = 0; st.sky = -1; st.flash = 0; st.dark = false; sky.u.uFlash.value = 0; W.dyn.termScreen.visible = s.era === 2060; st.out = null; st.fire = st.arc = 0; st.retreat = st.over = false; st.printT = -1; st.beamT = -1; st.seatT = -1; st.said.clear(); T.endAlign(); st.frag = 0; W.dyn.module.visible = s.module; st.hintT = 0; st.lastObj = ''; ui.clearLines(); player.cart = null; W.dyn.arc.visible = false;
+    enter(state) { rack.visible=false;s = state; st.hello = null; st.read = false; ui.page(null); T.fly = null; T.scene = null; st.frag = 0; shipLook(true); W.dyn.lander.visible = s.era === 2280; if (s.era === 2280 && !s.ship.done && !s.ship.woke) T.scene = { kind: 'lie', t: 0, p: E0 }; for (const k of ['hvac', 'machine', 'print', 'descent', 'static', 'carrier']) audio.bed(k, 0); for (const m of Object.values(W.dyn.marks)) m.visible = false; audio.bed('rotor', 0); audio.bed('buzz', 0); st.pulse = 0; st.ph = ''; W.dyn.drone.visible = !s.drone.held; st.storm = -1; st.first = -1; st.idx = st.idx0 = 0; st.sky = -1; st.flash = 0; st.dark = false; sky.u.uFlash.value = 0; W.dyn.termScreen.visible = s.era === 2060; st.out = null; st.fire = st.arc = 0; st.retreat = st.over = false; st.printT = -1; st.beamT = -1; st.seatT = -1; st.said.clear(); T.endAlign(); st.frag = 0; W.dyn.module.visible = s.module; st.hintT = 0; st.lastObj = ''; ui.clearLines(); player.cart = null; W.dyn.arc.visible = false;
       for (const c of Object.values(W.circuits)) { c.flick = false; } sky.u.uFire.value = 0; pow.fill(s.era === 2060 ? 1 : 0); sky.u.uRuin.value = s.era === 2280 ? 1 : 0;
       const k60 = s.era === 2060; W.dyn.cart.visible = k60 || !!G.stormCart; cartSolid.live = k60 || !!G.stormCart; if (s.cart) Object.assign(cart, s.cart); else Object.assign(cart, { x: AT.cart[0], y: AT.cart[1], z: AT.cart[2], yaw: KITYAW });
       lift.z = lift.target = k60 && s.liftZ != null ? s.liftZ : 0; lift.moving = false; setPanel(); if (s.panel === 'carried') carry(); W.dyn.panel.visible = k60 || s.branch === 'WP' || s.branch === 'AR';

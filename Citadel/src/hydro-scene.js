@@ -5,11 +5,11 @@ import { makeCitadel } from './citadel.js';
 const LAND_AT={x:-45,y:66.5,z:9.5,yaw:-Math.PI/2};
 
 import { gallery } from './gallery.js';
-export function makeHydro(G, scene, begin, S) {
+export function makeHydro(G, scene, begin, S, shared) {
   const {ui,audio,W,player} = G;
   const root = new T.Group();
   scene.add(root);root.position.set(14,0,-30.5);root.rotation.y=-Math.PI/2;root.scale.z=-1;
-  const campus=makeCitadel(S,root);
+  const campus=makeCitadel(S,root,shared);
   const plant=new T.Group();plant.position.x=22.5;root.add(plant);
   root.visible = false;
   const mat = (color,metalness=.3,roughness=.55) => new T.MeshStandardMaterial({color,metalness,roughness});
@@ -126,7 +126,15 @@ export function makeHydro(G, scene, begin, S) {
     audio.play(old==='scan'||old==='crystal'?'tick':'clunk');
     ui.clearLines();
     if(old==='shelter'&&id==='shelter'){
-      s.cleared.gate=true;s.era=2280;s.branch='NONE';s.ship.done=true;s.isolated=true;s.arrived=true;s.known=['atrium','terrace'];
+      s.cleared.gate=true;s.era=2280;s.branch='NONE';
+      if(h.viaShip){
+        s.returnRoute=h;s.hydro=null;s.message=true;s.looked=true;
+        G.audio.bed('storm',0,1.4);
+        begin(s);G.story.introShip();G.save();
+        ui.say('2280   /   ORBIT','Emergency wake. Hold Use to release the lid.');
+        return;
+      }
+      s.ship.done=true;s.isolated=true;s.arrived=true;s.known=['atrium','terrace'];
       begin(s,LAND_AT);G.mood(null,'dawn2280',.5);ui.fade(1,0);requestAnimationFrame(()=>ui.fade(0,3));
       ui.say('2280','Two hundred and twenty years later. The capsule is quiet.');
     }else{
@@ -178,6 +186,12 @@ export function makeHydro(G, scene, begin, S) {
     if(future)W.circuits.lamp.target=h.step==='done'?1:0;
     if(future&&zoneFor(player)==='atrium'&&!['kit','done'].includes(h.step))audio.music?.cue('garden');
   }
-  return {root,items,way,tick,collision:campus.collision,zone:()=>zoneFor(player),
+  return {root,items,way,tick,approach(active){
+      campus.shell.visible=!active;
+      if(active){
+        root.visible=true;
+        campus.tick({...G.state,hydro:G.state.returnRoute},0,player);
+      }
+    },collision:campus.collision,zone:()=>zoneFor(player),
     map(){const h=current();drawPlan(player,G.state,sites[objective(h)[0]],objective(h)[1])},hint(){G.wayT=16;ui.toast(objective(current())[1])}};
 }
