@@ -9,8 +9,9 @@
 <link rel="stylesheet" href="launcher.css">
 <style>
 .hero-art{object-position:68% 50%}.hero:after{background:linear-gradient(90deg,rgba(8,12,17,.92),rgba(8,12,17,.58) 34%,transparent 75%),linear-gradient(0deg,#090b10bb,transparent 58%)}
-.library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.entry{max-width:none}.copy{padding-right:16px}
-@media(max-width:760px){.library{grid-template-columns:1fr}.hero:after{background:linear-gradient(0deg,#0d1014 0%,rgba(13,16,20,.91) 38%,transparent 84%)}.hero-art{object-position:56% 0;height:67%}.art-label{display:none}.summary{max-width:330px}.actions{gap:9px}.secondary,.play{font-size:13px;padding:12px}.caption{font-size:10px}.hero{min-height:570px}}
+.preview{color:#ffdcab;border-color:#e4b579}.library{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.entry{max-width:none}.copy{padding-right:16px}
+@media(min-width:761px) and (max-width:1180px){.library{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.library{grid-template-columns:1fr}.hero:after{background:linear-gradient(0deg,#0d1014 0%,rgba(13,16,20,.91) 38%,transparent 84%)}.hero-art{object-position:56% 0;height:67%}.art-label{display:none}.summary{max-width:330px}.actions{gap:9px}.secondary,.play{font-size:13px;padding:12px}.caption{font-size:10px}.hero{min-height:610px}}
 </style>
 </head>
 <body>
@@ -24,7 +25,8 @@
 <p class="subtitle">THE FIRST LIGHT</p>
 <p class="summary">The last sunset of 2060. You have one panel and two rooms to protect. Return 220 years later and see what survived.</p>
 <div class="actions">
-<a class="play" href="HopeTest/HOPE.html?build=010"><span aria-hidden="true">▶</span> Play HopeTest</a>
+<a class="play" href="HopeTest/HOPE.html?build=010"><span aria-hidden="true">▶</span> Play v0.10</a>
+<a class="secondary preview" href="HopeTest/v011/">Try v0.11</a>
 <a class="secondary" href="HopeTest/HOPE.html?build=010&q=low">Fast mode</a>
 </div>
 <p class="caption">Sharez HOPE v0.10 by mbace1 <b>·</b> AriTunes build</p>
@@ -32,16 +34,21 @@
 <span class="art-label">IN GAME &nbsp; / &nbsp; WELCOME ATRIUM &nbsp; · &nbsp; 2060</span>
 </section>
 <section class="catalog" aria-labelledby="catalog">
-<div class="section-title"><h2 id="catalog">Game library</h2><span>02 BUILDS</span></div>
+<div class="section-title"><h2 id="catalog">Game library</h2><span>03 BUILDS</span></div>
 <div class="library">
 <a class="entry" href="HopeTest/HOPE.html?build=010">
 <img src="assets/hopetest-atrium.jpg" width="1600" height="900" alt="">
 <div><span>01 / FEATURED</span><strong>HopeTest</strong><small>HOPE v0.10 · AriTunes edition · based on Sharez by mbace1</small></div>
 <b aria-hidden="true">↗</b>
 </a>
+<a class="entry" href="HopeTest/v011/">
+<img src="assets/hopetest-storm.jpg" width="1600" height="900" alt="">
+<div><span>02 / PREVIEW</span><strong>HopeTest v0.11</strong><small>Storm in the atrium · Volumetric mist and interactive puddles</small></div>
+<b aria-hidden="true">↗</b>
+</a>
 <a class="entry" href="hope/prototype/index.html">
 <img src="assets/hope-landing.webp" width="420" height="236" alt="">
-<div><span>02 / EARLY PROTOTYPE</span><strong>HOPE 2060: First Light</strong><small>The original AriTunes prototype · v0.1</small></div>
+<div><span>03 / EARLY PROTOTYPE</span><strong>HOPE 2060: First Light</strong><small>The original AriTunes prototype · v0.1</small></div>
 <b aria-hidden="true">↗</b>
 </a>
 </div>

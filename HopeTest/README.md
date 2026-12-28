@@ -1,12 +1,12 @@
 # HopeTest · AriTunes Playlab
 
-[Play online](https://aritunes.github.io/tunespelit/HopeTest/HOPE.html) · [Launcher](https://aritunes.github.io/tunespelit/)
+[Play v0.11 preview](https://aritunes.github.io/tunespelit/HopeTest/v011/) · [Stable v0.10](https://aritunes.github.io/tunespelit/HopeTest/HOPE.html) · [Launcher](https://aritunes.github.io/tunespelit/)
 
-This is the AriTunes edition of HOPE v0.10 by mbace1. The source archive built the same game script as the Sharez release at f3022bfe. The game now runs entirely from this repository, including geometry, textures, lighting, controls, progress and story. The build has no runtime dependency on Sharez. See THIRD_PARTY.md and Changes.md.
+AriTunes v0.11 builds on HOPE v0.10 by mbace1. The source archive built the same game script as the Sharez release at f3022bfe. The game now runs entirely from this repository, including geometry, textures, lighting, controls, progress and story. The build has no runtime dependency on Sharez. See THIRD_PARTY.md and Changes.md.
 
 ## Play
 
-Open HOPE.html directly in a modern WebGL 2 browser. Move with WASD, look with the mouse, use E, check the wrist with M, toggle the lamp with F, get a hint with H, and pause with Esc. Use Options to change the picture preset. The launcher offers a Fast mode for slower machines.
+Open v011/index.html directly in a modern WebGL 2 browser. Move with WASD, look with the mouse, use E, check the wrist with M, toggle the lamp with F, get a hint with H, and pause with Esc. Use Options to change the picture preset. The launcher offers a Fast mode for slower machines.
 
 ## Rebuild
 
@@ -18,9 +18,13 @@ npm test
 npm run build
 ```
 
-The build writes HOPE.html and index.html here. In the complete repository it also updates ../hope/dist/index.html for existing bookmarks. All three are standalone copies, so keep them in the same commit. Publish the main branch from the repository root. Preserve the separate early prototype at ../hope/prototype/. The godot branch carries the web project alongside the experimental native scene.
+The build writes a self-contained v011/index.html for the preview. Commit it with its editable source. The root HopeTest/HOPE.html, HopeTest/index.html and hope/dist/index.html remain the stable v0.10 release from bf86a82. The godot branch also has a separate native experiment.
+
+Choose Atrium storm · 2280 for a walk through the repaired room. The shortcut leaves the campaign save alone. Full and Max enable volumetric haze. Press V to toggle mist and extra lamp light. Fast skips those effects. Each published version keeps its own saves and options.
 
 ## Editing map
+
+- src/atmosphere.js samples scene depth and sun shadows. src/air.js moves the rain. src/feel.js triggers wet footsteps and src/materials.js moves reflections.
 
 - src/welcome.js adds Atrium fixtures and small details using the original era and circuit tags.
 - src/world.js, src/layout.js and src/dressing.js define the campus. Changes to static geometry may require regenerating the lighting atlas.
