@@ -14,7 +14,7 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
     uTan:{value:new T.Vector2()}, uSun:{value:new T.Vector3()},
     uLight:{value:new T.Color()}, uShadow:{value:null},
     uMatrix:{value:sun.shadow.matrix}, uT:shared.uTime,
-    uShow:{value:0}, uRain:{value:0}, uRepair:{value:0}, uFuture:{value:0}, uHand:{value:0},
+    uOrigin:{value:new T.Vector3()},uAxis:{value:new T.Vector3()},uDark:{value:0},uShow:{value:0}, uRain:{value:0}, uRepair:{value:0}, uFuture:{value:0}, uHand:{value:0},
   };
   const march=new ShaderPass({
     uniforms,
@@ -24,7 +24,7 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
     uniform sampler2D uDraft, uDepth,uNoise;
     uniform highp sampler2DShadow uShadow;
     uniform mat4 uMatrix,uCam;
-    uniform vec3 uEye,uSun,uLight;
+    uniform vec3 uEye,uSun,uLight,uOrigin,uAxis;uniform float uDark;
     uniform vec2 uTan;
     uniform float uNear,uT,uRain,uRepair,uFuture,uHand,uShow;
     const int taps = ${max?28:14};
@@ -43,7 +43,7 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
       vec3 L=vec3(0.);
       float through=1.;
       float phase=pow(max(0.,dot(rd,uSun)),7.);
-      float hand=uHand*smoothstep(.86,.99,dot(rd,-uCam[2].xyz));
+      vec3 beamStart=uEye-uOrigin;
       // World-space wind pushes sea mist under the broken roof.
       vec2 advection=vec2(.56*uT-.38*sin(.86*uT),-.17*uT);
       for(int j=0;j<taps;j++){
@@ -65,7 +65,7 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
         float density=(haze+low)*bounds;
         float tau=1.-exp(-density*stride);
         vec3 ambient=mix(vec3(.16,.18,.22),vec3(.131,.162,.188),uFuture);
-        vec3 tint=ambient*mix(.24,1.02,edge);
+        vec3 tint=ambient*mix(.24,1.02,edge)*mix(1.,.20,uDark);
         // Project each scattering point onto the east glass. The uprights
         // and panes interrupt the sunlight in space as well as on the tiles.
         float run=max(0.,24.89-p.x);
@@ -84,11 +84,17 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
         vec2 hole=p.xz-vec2(19.05+.51*p.y,-8.4+.12*p.y);
         float shaft=1.-smoothstep(.35,1.04+.072*p.y,length(hole)+.22*(whorl-.5));
         float rift=smoothstep(.02,.48,p.y)*shaft*rolling;
-        tint+=vec3(.39,.75,1.07)*rift*uFuture*(1.9+uRain*2.7);
+        tint+=vec3(.39,.75,1.07)*rift*uFuture*(1.9+uRain*2.7)*mix(1.,.34,uDark);
         // Bounce in the low mist leads the eye toward the repaired desk.
         vec3 toDesk=vec3(17.39,1.57,-10.54)-p;
         tint+=uRepair*vec3(1.,.38,.074)*3.1/(.4+dot(toDesk,toDesk));
-        tint+=vec3(.88,.77,.56)*hand*1.05/(1.+.17*d*d);
+        // Integrate only inside the actual moving torch cone, stopping at scene depth.
+        if (uHand>.003) {
+          vec3 q=beamStart+rd*d;
+          float ct=dot(normalize(q),uAxis);
+          float cone=smoothstep(.88,.963,ct)*(.34+.66*smoothstep(.966,.998,ct));
+          tint+=vec3(1.,.81,.59)*cone*uHand*(.92+1.25*whorl)/(1.+.135*dot(q,q));
+        }
         L+=through*tint*tau;
         through*=1.-tau;
       }
@@ -164,14 +170,14 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
   scene.add(skylight,skylight.target);
   let on=true;
   addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)on=!on});
-  function update(zone,state,mood,dir,head,depth,dt,fan){
+  function update(zone,state,mood,dir,head,depth,dt,fan,dark,torch){
     uniforms.uDepth.value=depth;
     uniforms.uNear.value=camera.near;
     shader.enabled=!!(on && sun.shadow.map?.depthTexture && shared.uAOOn.value && zone==='atrium');
     const active=state.era===2280 && state.atriumLit && on && W.groups.L1.visible;
     uniforms.uShow.value=on && W.groups.L1.visible && state.era===2060 ? W.circuits.exhibits.out||0:0;
     for(const light of exhibits) light.intensity=uniforms.uShow.value*19.;
-    skylight.intensity=on && state.era===2280 && W.groups.L1.visible ? 26*mood.rain:0;
+    skylight.intensity=on && state.era===2280 && W.groups.L1.visible ? (dark?8.7:26)*mood.rain:0;
     task.intensity=active?3.85*W.circuits.lamp.out:0;
     if(!shader.enabled)return;
     mist.update(dt,state.era,W.doors['atrium-terrace'].open,active && fan?W.circuits.lamp.out:0);
@@ -182,6 +188,10 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
     uniforms.uLight.value.copy(mood.key).multiplyScalar(mood.keyI*.48);
     uniforms.uRain.value=mood.rain;
     uniforms.uRepair.value=active?W.circuits.lamp.out:0;
+    uniforms.uDark.value=+dark;
+    if(dark)uniforms.uLight.value.multiplyScalar(.13);
+    torch.getWorldPosition(uniforms.uOrigin.value);
+    torch.target.getWorldPosition(uniforms.uAxis.value).sub(uniforms.uOrigin.value).normalize();
     uniforms.uHand.value=head;
     uniforms.uFuture.value=+(state.era===2280);
   }
