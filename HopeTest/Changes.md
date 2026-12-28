@@ -10,4 +10,4 @@ The welcome desk has suspended lighting on the public circuit, metal trim, glazi
 
 On desktop, Max uses the full scene, up to 2x pixel density, higher-resolution floor reflections and a 2048-pixel lamp shadow. Full keeps adaptive resolution. Fast lowers detail for slower devices. Use Options to change presets. The M wrist view reports power, the closure panel, kit state, and resources needed for a discovered lamp.
 
-The featured launch goes directly to HopeTest/HOPE.html. The separate v0.1 prototype stays under hope/dist/. Existing v0.9 browser saves retain their storage keys.
+The featured launch goes directly to HopeTest/HOPE.html. The separate v0.1 prototype stays under hope/prototype/. The former hope/dist/index.html bookmark now runs this same standalone game. Existing v0.9 browser saves retain their storage keys.
