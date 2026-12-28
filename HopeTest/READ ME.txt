@@ -1,10 +1,10 @@
-HOPE - first-person prototype, v0.9
+HOPE - first-person prototype, v0.10 · AriTunes edition
 Two lives, one place, 220 years apart. What you save decides the way down.
 
 TO PLAY
 Unzip, then double-click HOPE.html. It opens in Chrome, Edge, Firefox or Safari.
 Nothing to install, and no internet needed. Sound on. A run takes about 15-20 minutes.
-On a phone, or without unzipping, play it here: https://mbace1.github.io/Sharez/hope/
+On a phone, or without unzipping, play it here: https://aritunes.github.io/tunespelit/HopeTest/HOPE.html
 
 CONTROLS (also in the game's menu)
                     Keyboard and mouse        Controller           Touch

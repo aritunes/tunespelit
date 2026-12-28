@@ -1,32 +1,50 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111313"><meta name="description" content="AriTunes Playlab. Play HOPE 2060: First Light, an early first-person browser prototype."><title>AriTunes Playlab · HOPE 2060</title><link rel="stylesheet" href="launcher.css"></head>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111313">
+<meta name="description" content="Play HopeTest, the AriTunes edition of HOPE by mbace1. Explore one coastal research campus in 2060 and 2280.">
+<title>AriTunes Playlab · HopeTest</title>
+<link rel="stylesheet" href="launcher.css">
+<style>
+.hero-art{object-position:68% 50%}.hero:after{background:linear-gradient(90deg,rgba(8,12,17,.92),rgba(8,12,17,.58) 34%,transparent 75%),linear-gradient(0deg,#090b10bb,transparent 58%)}
+.library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.entry{max-width:none}.copy{padding-right:16px}
+@media(max-width:760px){.library{grid-template-columns:1fr}.hero:after{background:linear-gradient(0deg,#0d1014 0%,rgba(13,16,20,.91) 38%,transparent 84%)}.hero-art{object-position:56% 0;height:67%}.art-label{display:none}.summary{max-width:330px}.actions{gap:9px}.secondary,.play{font-size:13px;padding:12px}.caption{font-size:10px}.hero{min-height:570px}}
+</style>
+</head>
 <body>
 <header class="bar"><a class="brand" href="./" aria-label="AriTunes Playlab home"><span class="mark" aria-hidden="true">A</span><span>ARITUNES<small>PLAYLAB</small></span></a><span class="status"><i></i> BROWSER BUILDS</span></header>
 <main id="hope">
 <section class="hero" aria-labelledby="name">
-<img class="hero-art" src="assets/hope-storm.webp" width="1280" height="720" alt="">
+<img class="hero-art" src="assets/hopetest-atrium.jpg" width="1600" height="900" alt="">
 <div class="copy">
 <p class="eyebrow"><span>01</span> &nbsp; FEATURED BUILD</p>
-<h1 id="name">HOPE <em>2060</em></h1>
-<p class="subtitle">FIRST LIGHT</p>
-<p class="summary">Two lives. One place. 220 years apart. Leave something behind, then return to see what survived.</p>
-<div class="actions"><a class="play" href="hope/dist/index.html"><span aria-hidden="true">▶</span> Play in browser</a><a class="secondary" href="hope/dist/index.html?render=canvas">Compatibility mode</a></div>
-<p class="caption">First-person prototype <b>·</b> v0.1 <b>·</b> Best on desktop</p>
+<h1 id="name">Hope<em>Test</em></h1>
+<p class="subtitle">THE FIRST LIGHT</p>
+<p class="summary">The last sunset of 2060. You have one panel and two rooms to protect. Return 220 years later and see what survived.</p>
+<div class="actions">
+<a class="play" href="HopeTest/HOPE.html"><span aria-hidden="true">▶</span> Play HopeTest</a>
+<a class="secondary" href="HopeTest/HOPE.html?q=low">Fast mode</a>
 </div>
-<span class="art-label">HOPE 2060 CONCEPT ART</span>
+<p class="caption">Sharez HOPE v0.10 by mbace1 <b>·</b> AriTunes build</p>
+</div>
+<span class="art-label">IN GAME &nbsp; / &nbsp; WELCOME ATRIUM &nbsp; · &nbsp; 2060</span>
 </section>
 <section class="catalog" aria-labelledby="catalog">
 <div class="section-title"><h2 id="catalog">Game library</h2><span>02 BUILDS</span></div>
+<div class="library">
+<a class="entry" href="HopeTest/HOPE.html">
+<img src="assets/hopetest-atrium.jpg" width="1600" height="900" alt="">
+<div><span>01 / FEATURED</span><strong>HopeTest</strong><small>HOPE v0.10 · AriTunes edition · based on Sharez by mbace1</small></div>
+<b aria-hidden="true">↗</b>
+</a>
 <a class="entry" href="hope/dist/index.html">
 <img src="assets/hope-landing.webp" width="420" height="236" alt="">
-<div><span>01 / PLAYABLE PROTOTYPE</span><strong>HOPE 2060: First Light</strong><small>Explore the Coastal Citadel in 2060 and 2280.</small></div>
+<div><span>02 / EARLY PROTOTYPE</span><strong>HOPE 2060: First Light</strong><small>The original AriTunes prototype · v0.1</small></div>
 <b aria-hidden="true">↗</b>
 </a>
-<a class="entry" href="HopeTest/HOPE.html" style="margin-top:12px">
-<span aria-hidden="true" style="display:grid;place-items:center;aspect-ratio:16/9;background:linear-gradient(135deg,#102531,#245156);color:#afffe2;letter-spacing:.14em;font: bold 16px monospace">H / 02</span>
-<div><span>02 / HOPE v0.9 · BROWSER</span><strong>HopeTest</strong><small>Play HOPE by mbace1 · Original Sharez build.</small></div>
-<b aria-hidden="true">↗</b>
-</a>
+</div>
 </section>
 </main><footer><span>ARITUNES PLAYLAB</span><span>Made for playtesting</span></footer>
 </body></html>
