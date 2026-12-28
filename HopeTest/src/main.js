@@ -1,3 +1,4 @@
+import {makeBlackout} from './blackout.js';
 import {makeAtmosphere} from './atmosphere.js';
 import * as THREE from 'three';
 import { makeShade } from './shade.js';
@@ -57,7 +58,20 @@ const W = makeWorld(scene, S), solids = Object.assign(new Solids(W.solids), { la
 // ---------------------------------------------------------------- lights
 const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.setScalar(opts.quality === 'low' ? 1024 : 4096); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 24, bottom: -24, near: 1, far: 160 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.035; sun.shadow.radius = opts.quality === 'low' ? 1 : 2.6; scene.add(sun, sun.target); sun.target.position.copy(W.V(4, 9, 1));
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
-const lamp = new THREE.SpotLight(0xfff0d8, 0, 32, 0.88, 1, 1.05); lamp.position.set(0.18, -0.16, 0.1); lamp.target.position.set(0, -0.05, -4); camera.add(lamp, lamp.target); if (opts.quality !== 'low') { lamp.castShadow = true; lamp.shadow.mapSize.setScalar(opts.quality === 'max' ? 2048 : 1024); lamp.shadow.camera.near = 0.12; lamp.shadow.camera.far = 24; lamp.shadow.bias = -0.0012; lamp.shadow.normalBias = 0.02; lamp.shadow.radius = 4; lamp.shadow.intensity = 0.93; } sun.shadow.autoUpdate = lamp.shadow.autoUpdate = false; sun.shadow.needsUpdate = lamp.shadow.needsUpdate = true; const hand = makeHand(S); camera.add(hand.g); let lampWant = null, lampK = 0, handK = 0, boltK = 0, lampN = 1;
+// Shape the hand torch in the spot shader without an extra texture unit.
+// The gallery fittings use different cone angles and keep their soft falloff.
+const lampAngle=.494;
+THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(
+  'return smoothstep( coneCosine, penumbraCosine, angleCosine );',
+  `float edge=smoothstep(coneCosine,penumbraCosine,angleCosine);
+   if(abs(coneCosine-${Math.cos(lampAngle).toFixed(7)})<.00001){
+     float r=sqrt(max(0.,(1.-angleCosine)/(1.-coneCosine)));
+     float hot=1.-smoothstep(.19,.57,r);
+     float rim=exp(-1100.*(r-.76)*(r-.76));
+     return edge*(.204+.81*hot+.066*rim);
+   }
+   return edge;`);
+const lamp = new THREE.SpotLight(0xffedcd, 0, 26, lampAngle, .43, 1.22); lamp.position.set(0.18, -0.16, 0.1); lamp.target.position.set(0, 0, -5.8); camera.add(lamp, lamp.target); if (opts.quality !== 'low') { lamp.castShadow = true; lamp.shadow.mapSize.setScalar(opts.quality === 'max' ? 2048 : 1024); lamp.shadow.camera.near = 0.12; lamp.shadow.camera.far = 24; lamp.shadow.bias = -0.0012; lamp.shadow.normalBias = 0.02; lamp.shadow.radius = 4; lamp.shadow.intensity = 0.93; } sun.shadow.autoUpdate = lamp.shadow.autoUpdate = false; sun.shadow.needsUpdate = lamp.shadow.needsUpdate = true; const hand = makeHand(S); camera.add(hand.g); let lampWant = null, lampK = 0, handK = 0, boltK = 0, lampN = 1;
 const pool = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 2); l.userData = { e: null, k: 0 }; scene.add(l); return l; });
 function lightPool(dt, zone) {
   const cp = camera.position, vis = g => W.groups[g].visible, L = [];
@@ -76,6 +90,7 @@ const skyIn = new THREE.Color(), sunIn = new THREE.Color();
 function lightSheets() {
   const era = G.state.era, t = sheets[era], L = shared.uLit.value; shared.uLMOn.value = fits ? 1 : 0; shared.uLMA.value = t[0]; shared.uLMB.value = t[1];
   skyIn.copy(mood.sky).multiplyScalar(mood.hemiI * (era === 2280 ? 3.9 + 2.2 * (1 - mood.rain) : 2.1) + sky.u.uFlash.value * 2.2); sunIn.copy(mood.key).multiplyScalar(mood.keyI * 1.0);
+  if(blackout.on){ skyIn.multiplyScalar(.16); sunIn.multiplyScalar(.17); }
   for (let z = 0; z < 6; z++) { L[z * 6].copy(skyIn); L[z * 6 + 1].copy(sunIn); for (let k = 0; k < 4; k++) { const c = LAMPS[era][z][k], q = c && W.circuits[c], o = q ? q.out ?? q.level : 0; if (o) L[z * 6 + 2 + k].setRGB(...TINT[c]).multiplyScalar(o); else L[z * 6 + 2 + k].setRGB(0, 0, 0); } }
 }
 
@@ -156,11 +171,14 @@ feel.splash=(t,strength,side)=>{
   p.set(player.x-.115*side*Math.sin(player.yaw), -player.y-.115*side*Math.cos(player.yaw), t, .6+.55*strength);
 };
 const story = makeStory(G); W.G = G;
+const blackout=G.blackout=makeBlackout(G, story, input);
 const coach = makeCoach({ opts, save: () => saveOpts(), ui, input });
 const act = i => { coach.C.used++; if (holdOf(i)) coach.C.heldDone = true; $('toast').classList.remove('on'); i.act(); const d = $('dot'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); focus = null; };
 
 const SHIP_AT = () => { const p = SH.P(...SH.STAND, 0); return { x: p[0], y: p[1], z: p[2], yaw: Math.PI / 2 }; };
 function begin(state, at) {
+  blackout.reset(state===stormRun && !!state.blackout);
+  held=0; lampK=handK=0;
   G.stormCart=state===stormRun && state.era===2280;
   if(state!==stormRun)fan=true;
   for(const w of shared.uTracks.value)w.set(0,0,-10,0);
@@ -213,11 +231,25 @@ function ambience(dt) {
     t.h *= 1 + .64 * mood.rain;
     t.env *= 1 + .24 * mood.rain;
   }
-  if (dt >= 1) amb = t; else for (const q in t) amb[q] += (t[q] - amb[q]) * k; hemi.intensity = mood.hemiI * amb.h + sky.u.uFlash.value * 0.8; hemi.color.copy(mood.sky).lerp(sh && G.state.ship.battery !== 'printer' ? AMBERC : ROOMC, amb.n); hemi.groundColor.copy(mood.gnd).lerp(ROOMG, amb.n); sun.intensity = up ? mood.keyI : 0; scene.environmentIntensity = amb.env * 0.8; renderer.toneMappingExposure = mood.exp * amb.e; scene.fog.density = amb.f; shared.uFogN.value = up && !sh && !riding() ? 0 : 1; fogC.copy(mood.haze); if (!up) fogC.lerp(era === 2060 ? WARM : DARK, zone === 'daylight' ? 0.4 : 1); if (dt >= 1) scene.fog.color.copy(fogC); else scene.fog.color.lerp(fogC, k);
+  // Light from the glass frontage falls away towards the back of the room.
+  // Leave the powered endpoints and the original ship exposure intact.
+  if(era===2280 && !sh && !riding() && !G.state.firstLight){
+    const sheltered=inside || (!up && !['daylight','receiving'].includes(zone));
+    if(sheltered){t.e*=.64;t.h*=.48;t.env*=.39;}
+    if(zone==='atrium'){
+      const daylight=THREE.MathUtils.smoothstep(player.x,3,17);
+      t.h*=.32+.68*daylight;t.env*=.35+.65*daylight;t.e*=.68+.32*daylight;
+    }
+    if(blackout.on){
+      t.h*=.21;t.env*=.19;t.e=zone==='atrium'?.77:.66;t.ray=0;
+      t.hz=.001;t.s=.14;
+    }
+  }
+  if (dt >= 1) amb = t; else for (const q in t) amb[q] += (t[q] - amb[q]) * k; hemi.intensity = mood.hemiI * amb.h + sky.u.uFlash.value * 0.8; hemi.color.copy(mood.sky).lerp(sh && G.state.ship.battery !== 'printer' ? AMBERC : ROOMC, amb.n); hemi.groundColor.copy(mood.gnd).lerp(ROOMG, amb.n); sun.intensity = up ? mood.keyI*amb.s : 0; scene.environmentIntensity = amb.env * 0.8; renderer.toneMappingExposure = mood.exp * amb.e; scene.fog.density = amb.f; shared.uFogN.value = up && !sh && !riding() ? 0 : 1; fogC.copy(mood.haze); if (!up) fogC.lerp(era === 2060 ? WARM : DARK, zone === 'daylight' ? 0.4 : 1); if (dt >= 1) scene.fog.color.copy(fogC); else scene.fog.color.lerp(fogC, k);
   const day = Math.min(1, 0.15 + mood.elev / 10) * (1 - storm * 0.7); W.circuits.day.target = day; W.dayEmit.c.copy(mood.key).lerp(mood.sky, 0.4); W.dayEmit2.c.copy(W.dayEmit.c); for (const l of pool) if (l.userData.e === W.dayEmit || l.userData.e === W.dayEmit2) l.color.copy(l.userData.e.c);
   const auto = era === 2280 && (!up || ((inside || zone === 'atrium') && mood.rain > 0.55 && !G.state.firstLight) || ['archive', 'inspection', 'staff', 'stairA', 'reception'].includes(zone)) && zone !== 'daylight' && !(zone === 'core' && G.state.firstLight), want = lampWant ?? auto; lampK += ((want ? 1 : 0) - lampK) * Math.min(1, dt * 7); { const e = [player.x, player.y, player.eye], far = 5, ray = (a, b) => { const y = player.yaw + a, p = player.pitch + b, q = Math.cos(p); return solids.cast(e, [e[0] + Math.cos(y) * q * far, e[1] + Math.sin(y) * q * far, e[2] + Math.sin(p) * far]); }, t = lampK > 0.01 ? Math.min(ray(0, 0), ray(0.24, 0), ray(-0.24, 0), ray(0, -0.24), ray(0, 0.2)) : 1; lampN += (Math.max(0.16, Math.min(1, (t * far / 3.4) ** 1.3)) - lampN) * Math.min(1, dt * 5); } { const c = Math.cos(player.pitch), e = [player.x, player.y, player.eye], far = 24, d = solids.cast(e, [e[0] + Math.cos(player.yaw) * c * far, e[1] + Math.sin(player.yaw) * c * far, e[2] + Math.sin(player.pitch) * far]) * far, use = era === 2280 && !sh && !riding() && !story.scene && !story.fly && !cut && !locked && !W.hideHand && W.dyn.panel.parent !== camera && playing;
     handK += ((use && want ? 1 : 0) - handK) * Math.min(1, dt * 6); hand.tick(dt, handK, { yaw: player.yaw, pitch: player.pitch, walked: feel.phase / 2.15, k: opts.bob ? Math.min(1, player.speed / 3.5) * 0.022 : 0, aspect: camera.aspect, dist: d >= far - 0.01 ? 99 : d }); hand.fill.copy(hemi.color).multiplyScalar(0.25 + hemi.intensity * 0.55).addScalar(1.15 * lampK * (1.25 - lampN * 0.8)); { const e = [player.x, player.y, player.eye], sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), r = solids.cast(e, [e[0] + sy * 0.7, e[1] - cy * 0.7, e[2] - 0.25]) * 0.74, k = Math.max(0, Math.min(1, (r - 0.16) / 0.40)); lampOut += (k - lampOut) * Math.min(1, dt * 9); lamp.position.set(0.10 + 0.30 * lampOut, -0.12 - 0.16 * lampOut, 0.02); /* held out to the right, as far as the wall allows: that distance is what lets you see the shadows it throws */ } }
-  lamp.intensity = lampK * (zone === 'core' ? 17 : zone === 'receiving' ? 20 : 34) * lampN; // a hand comes up in front of the beam: no glare off near things
+  lamp.intensity = lampK * (blackout.on ? 82 : zone === 'core' ? 29 : zone === 'receiving' ? 34 : 54) * lampN; // a hand comes up in front of the beam: no glare off near things
   if (audio.ready && (sh || riding())) { for (const k of ['wind', 'sea', 'rock', 'rain']) audio.bed(k, 0); } else if (audio.ready) { const out = zone === 'terrace' || zone === 'ledge' || zone === 'yard' || CO.isCoast(zone), rock = !up; audio.bed('wind', out ? 0.5 : up && era === 2280 ? 0.26 : zone === 'daylight' ? 0.25 : up ? 0.05 : 0); audio.bed('sea', out ? 0.3 : zone === 'atrium' && era === 2280 ? 0.14 : zone === 'daylight' ? 0.22 : 0.02); audio.bed('rain', mood.rain * (out ? 0.55 : zone === 'atrium' ? 0.45 : up ? 0.12 : 0)); audio.bed('rock', rock ? 0.3 : 0); if (era === 2060 || !up) audio.bed('machine', era === 2060 && (zone === 'workshop' || zone === 'core' || zone === 'receiving') && W.circuits.tech.target > 0.5 ? 0.35 : 0); if (era === 2280 && (rock || zone === 'atrium' || inside) && Math.random() < dt * 0.4) audio.play('drip');
     if (era === 2280 && up && Math.random() < dt * (out ? 0.25 : 0.16)) audio.play('bird'); if (up && mood.aur < 0.15 && Math.random() < dt * (out ? 0.12 : 0.012)) audio.play('gull'); if (rock && Math.random() < dt * 0.03) audio.play('creak'); if (up && mood.aur > 0.6 && Math.random() < dt * 0.14) audio.play('far'); }
 }
@@ -248,11 +280,12 @@ function step(dt) {
     else if (player.cart && (input.usePressed || input.taps.has('drop'))) { const it = pick(); if (it?.id === 'seat') it.act(); else story.release(); held = 0; }
     else if (input.active) { focus = pick(); input.over = !!focus; const hd = holdOf(focus); if (hd) { if (!input.use) held = 0; else if (held >= 0) { held += dt; if (held >= hd) { held = -1; act(focus); } } } else { held = 0; if (focus && input.usePressed) { act(focus); held = -1; } } }
     if (player.cart) { const it = pick(); ui.prompt(it?.id === 'seat' ? it.label() : 'Let go of the cart', KEY()); } else { const hd = holdOf(focus); ui.prompt(playing && focus && !(input.zoom && focus.id === 'photo') ? focus.label() + (hd ? '  (hold)' : '') : null, KEY(), hd ? { k: Math.max(0, held) / hd } : null, focus?.need?.()); if (focus?.bat) ui.wake('batT', 1.2); if (['rack', 'desk', 'vent-WP', 'vent-AR'].includes(focus?.id) || s.panel === 'carried') ui.wake('prepT', 1.2); }
-    if (input.taps.has('lamp')) { lampWant = !(lampK > 0.5); audio.play('tick'); } if (input.taps.has('hint')) { story.hint(); ui.wake('objT', 7); } if (input.taps.has('map')) ui.wrist(); for (const i of [0, 1, 2]) if (input.taps.has('layer' + i) && ui.wristOn()) { ui.setLayer(i); audio.play('tick'); } if (ui.wristOn() && input.taps.has('layer+')) ui.setLayer(ui.layer + 1); if (ui.wristOn() && input.taps.has('layer-')) ui.setLayer(ui.layer - 1); if (input.taps.has('pause') && playing) pause('pause');
+    if (input.taps.has('lamp')) { lampWant = !(lampWant ?? (lampK > 0.5)); audio.play('tick'); } if (input.taps.has('hint')) { if(blackout.on){ui.toast(blackout.objective());G.wayT=6;}else story.hint(); ui.wake('objT', 7); } if (input.taps.has('map')) ui.wrist(); for (const i of [0, 1, 2]) if (input.taps.has('layer' + i) && ui.wristOn()) { ui.setLayer(i); audio.play('tick'); } if (ui.wristOn() && input.taps.has('layer+')) ui.setLayer(ui.layer + 1); if (ui.wristOn() && input.taps.has('layer-')) ui.setLayer(ui.layer - 1); if (input.taps.has('pause') && playing) pause('pause');
   }
   document.body.classList.toggle('cutting', !!cut); if (cut || story.scene || story.fly || story.align || story.story.storm >= 0 || (story.story.first >= 0 && story.story.first < 24)) coach.hide(); // nothing is taught over the moments that matter
   if (ui.pageOn() && (cut || ui.wristOn() || !playing || Math.hypot(player.x - AT.desk[0], player.y - AT.desk[1]) > 2.6)) ui.page(null);
   if (G.wayT > 0) { G.wayT -= dt; const w = cut || G.wayT <= 0 || story.align ? null : story.way(); ui.way(w?.p ? Math.atan2(Math.sin(player.yaw - Math.atan2(w.p[1] - player.y, w.p[0] - player.x)), Math.cos(player.yaw - Math.atan2(w.p[1] - player.y, w.p[0] - player.x))) : null, w?.t); }
+  blackout.tick(dt,lampK,playing && !cut && !ui.wristOn() && !ui.pageOn());
   if (playing || cut) story.tick(dt, zone); W.updateCircuits(dt, time); ui.update(dt); ambience(dt); lightPool(dt, zone); zoomK += ((input.zoom && input.active ? 1 : 0) - zoomK) * (1 - Math.exp(-dt * 9)); shakeK = Math.max(0, shakeK - dt * 0.9); input.flush();
   ui.meter(s, s.era === 2280 && s.ship.done && !cut); ui.prep(s, s.era === 2060 && s.kit === 'staged' && !s.branch); if (ui.wristOn()) ui.map(player, zone, s, story.goal);
 }
@@ -271,7 +304,7 @@ function draw(dt) {
   updateFloor(dt);
   shared.uAtrium.value.set(G.state.era===2060 ? Math.min(1,mood.keyI/3.25)*Math.max(0,1-mood.rain):0,
     G.state.era===2280 && G.state.atriumLit ? W.circuits.lamp.out : 0, storedWater,0);
-  lightSheets(); renderer.info.reset(); renderMirror(); if (shade) shade.render(camera); grade.uniforms.t.value = time; air(); grade.uniforms.era.value = G.state.era === 2280 ? 1 : 0; weather?.update(zone,G.state,mood,keyDir,lampK,comp.readBuffer.depthTexture,dt,fan); comp.render(dt);
+  lightSheets(); renderer.info.reset(); renderMirror(); if (shade) shade.render(camera); grade.uniforms.t.value = time; air(); grade.uniforms.era.value = G.state.era === 2280 ? 1 : 0; weather?.update(zone,G.state,mood,keyDir,lampK,comp.readBuffer.depthTexture,dt,fan,blackout.on,lamp); comp.render(dt);
 }
 let shadowT = 0, lampOut = 1; const sv = new THREE.Vector3(), sc = new THREE.Vector3();
 // sun shafts, haze and dust all take their colour and direction from one sun
@@ -319,27 +352,39 @@ let last = performance.now(), hold = Q.has('hold'); function loop(now) { if (hol
 requestAnimationFrame(loop);
 
 // The seam the playtest drives. Steps the real loop; never moves the player by itself.
-window.__sky = { get visualState(){return {fan,door:W.doors['atrium-terrace'].open,effectsScale,storedWater,wakes:shared.uTracks.value.filter(q=>q.w>0 && time-q.z<1.3).length}}, get mistActive(){return !!weather?.shader.enabled}, get wakeCount(){return shared.uWake.value.filter(w=>w.w>0 && time>=w.z && time-w.z<1.8).length}, shade, coach, pool, G, W, R, CO, SH, player, story, input, ui, opts, renderer, begin, setMood, fresh, get zone() { return zone; }, get mood() { return mood; }, get cut() { return cut; }, hold: v => { hold = v; last = performance.now(); }, advance(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { input.poll(dt); if (playing || cut) step(dt); } cull(); }, frame(dt) { input.poll(dt); if (playing || cut) step(dt); }, paint(dt) { cull(); draw(dt); }, draw: () => { draw(0); cull(); ambience(1); bakeEnv(); for (let i = 0; i < 30; i++) { W.updateCircuits(0.05, time + i); lightPool(0.05, zone); } shadowDirty = true; shadowT = 0; draw(0); }, look(x, y, z, yaw, pitch = 0) { player.place(x, y, z, yaw, pitch); zone = zoneAt(x, y, z + 0.1); } };
+window.__sky = { get blackout(){return {on:blackout.on,beam:lampK,...blackout.result}},get visualState(){return {fan,door:W.doors['atrium-terrace'].open,effectsScale,storedWater,wakes:shared.uTracks.value.filter(q=>q.w>0 && time-q.z<1.3).length}}, get mistActive(){return !!weather?.shader.enabled}, get wakeCount(){return shared.uWake.value.filter(w=>w.w>0 && time>=w.z && time-w.z<1.8).length}, shade, coach, pool, G, W, R, CO, SH, player, story, input, ui, opts, renderer, begin, setMood, fresh, get zone() { return zone; }, get mood() { return mood; }, get cut() { return cut; }, hold: v => { hold = v; last = performance.now(); }, advance(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { input.poll(dt); if (playing || cut) step(dt); } cull(); }, frame(dt) { input.poll(dt); if (playing || cut) step(dt); }, paint(dt) { cull(); draw(dt); }, draw: () => { draw(0); cull(); ambience(1); bakeEnv(); for (let i = 0; i < 30; i++) { W.updateCircuits(0.05, time + i); lightPool(0.05, zone); } shadowDirty = true; shadowT = 0; draw(0); }, look(x, y, z, yaw, pitch = 0) { player.place(x, y, z, yaw, pitch); zone = zoneAt(x, y, z + 0.1); } };
 
 // Time comparison is confined to the no-save Atrium preview. The normal
 // campaign still controls its own cart, power, doors and transition to 2280.
-function showAtrium(future) {
+function showAtrium(future,dark=false) {
   if(player.cart)story.release();
   const s=R.newState();
   s.looked=true;
   if(future){
     for(const k of ['exhibits','climate','lift']) R.togglePower(s,k);
     R.stageKit(s); R.takePanel(s); R.placePanel(s,'WP'); R.commit(s);
-    s.message=true; R.toFuture(s); R.landed(s); s.arrived=s.atriumLit=true;
+    s.message=true; R.toFuture(s); R.landed(s); s.arrived=true;s.atriumLit=!dark;
+    if(dark){
+      s.blackout=true;
+      s.battery.at='pack';s.battery.charge=35;
+      s.polymer=1;s.electronics=0;
+    }
     s.cart={x:14.9,y:3.35,z:0,yaw:0};
   }
   stormRun=s; fan=true;
   begin(s,{x:11.7,y:5.1,z:0,yaw:.522});
-  player.pitch=.024;
+  player.pitch=dark?-.085:.024;
   setMood(future?'squall2280':'arrive'); bakeEnv(); lampWant=false;
+  if(dark){
+    ambience(1);
+    ui.toast('Blackout  ·  Find a driver for the work light  ·  No autosave');
+    return;
+  }
   ui.toast('T  Switch years  ·  J  Terrace door  ·  K  Fan  ·  No autosave');
 }
 $('study').onclick=()=>showAtrium(true);
+$('blackout').onclick=()=>showAtrium(true,true);
+$('touchLamp').onclick=()=>{if(playing)input.taps.add('lamp')};
 addEventListener('keydown',e=>{
   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||!playing||G.state!==stormRun||ui.pageOn()||ui.wristOn()||cut)return;
   if(e.code==='KeyT')return showAtrium(G.state.era===2060);

@@ -203,6 +203,7 @@ func setup_weather():
 	for i in 3:
 		var spot:=SpotLight3D.new()
 		var cold:=i==2
+		if cold:exhibit_spot=spot
 		var y:=8.6 if i==0 else 3.9
 		(future if cold else past).add_child(spot)
 		spot.position=Vector3(22.64,7.15,-7.55) if cold else Vector3(20.24,5.30,-y)
@@ -333,6 +334,128 @@ func move_cart(delta:Vector3):
 		wet.set_shader_parameter("tracks",trail)
 	return true
 
+# Flashlight direction follows the view. The camera is offset from the
+# emitting lens, so objects cast visible moving shadows across the room.
+var torch:=SpotLight3D.new()
+var blackout:=false
+var driver_found:=false
+var recovered:=false
+var scan:=0.
+var case_pos:=Vector3(16.62,.79,-10.26)
+var parts:=Node3D.new()
+var cable:=Node3D.new()
+var reflectors:StandardMaterial3D
+var exhibit_spot:SpotLight3D
+var stored:Dictionary={}
+
+func setup_torch():
+	cam.add_child(torch)
+	torch.position=Vector3(.32,-.21,-.06)
+	torch.rotation=Vector3(.036,.054,0.)
+	torch.spot_angle=25.
+	torch.spot_angle_attenuation=1.6
+	torch.spot_range=23.
+	torch.light_energy=38.
+	torch.light_color=Color("ffebcc")
+	torch.light_volumetric_fog_energy=.72
+	torch.shadow_enabled=true
+	torch.shadow_normal_bias=.018
+	torch.visible=false
+	future.add_child(parts)
+	future.add_child(cable)
+	parts.visible=false
+	cable.visible=false
+	parts.position=case_pos
+	var steel:=paint("283238")
+	var amber:=paint("feab36")
+	reflectors=paint("ffeda1",.06)
+	for layer in [0,1,2]:
+		var box:=BoxMesh.new()
+		box.size=[Vector3(.58,.33,.15),Vector3(.54,.27,.025),Vector3(.47,.19,.021)][layer]
+		shape(box,Vector3(0,0,[-.078,.002,.022][layer]),amber if layer==1 else steel,parts)
+	for k in range(-2,3):
+		var strip:=BoxMesh.new()
+		strip.size=Vector3(.031,.126,.012)
+		shape(strip,Vector3(.064*k,0,.043),reflectors,parts).rotation.z=-.48
+	var status:=BoxMesh.new()
+	status.size=Vector3(.084,.022,.018)
+	shape(status,Vector3(0,.134,.043),paint("ff4121",2.),parts)
+	var luminous:=paint("ffac46",2.)
+	var track:=[Vector3(15.9,.05,-9.78),Vector3(14.5,.05,-8.35),Vector3(13.2,.05,-7.1),Vector3(2,.05,-7)]
+	for j in range(1,track.size()):
+		var start:Vector3=track[j-1]
+		var finish:Vector3=track[j]
+		var length:=start.distance_to(finish)
+		var cord:=BoxMesh.new()
+		cord.size=Vector3(.064,.031,length)
+		shape(cord,start.lerp(finish,.5),steel,cable).look_at(finish)
+		var d:=.21
+		while d<length:
+			var bead:=BoxMesh.new()
+			bead.size=Vector3(.041,.018,.125)
+			shape(bead,start.lerp(finish,d/length)+Vector3.UP*.021,luminous,cable).look_at(finish+Vector3.UP*.021)
+			d+=.83
+
+func start_blackout():
+	if !blackout:
+		stored={"restored":restored,"eu":eu,"polymer":polymer,"parts":electronics}
+	blackout=true
+	driver_found=false
+	recovered=false
+	scan=0.
+	eu=35
+	polymer=1
+	electronics=0
+	restored=false
+	set_era(2280)
+	torch.visible=false
+	body.position=Vector3(11.7,1,-5.1)
+	body.rotation.y=-PI/2+.522
+	cam.rotation.x=-.085
+	parts.visible=true
+	cable.visible=false
+	reflectors.emission_energy_multiplier=.06
+	env.ambient_light_energy=.085
+	env.tonemap_exposure=.65
+	sun.light_energy=.085
+	exhibit_spot.light_energy=5.
+	env.volumetric_fog_density=.021
+
+func leave_blackout():
+	if !blackout:return
+	blackout=false
+	restored=stored.restored
+	eu=stored.eu
+	polymer=stored.polymer
+	electronics=stored.parts
+	torch.visible=false
+	parts.visible=false
+	cable.visible=false
+	exhibit_spot.light_energy=24.
+	env.tonemap_exposure=1.
+
+func can_see_driver()->bool:
+	var delta:=case_pos-cam.global_position
+	if delta.length()>8.5 or delta.z>=0. or -cam.global_basis.z.dot(delta.normalized())<.974:return false
+	var ray:=PhysicsRayQueryParameters3D.create(cam.global_position,case_pos,1,[body.get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+func search_driver(dt:float):
+	if !blackout or recovered:return
+	var lit:=torch.visible and can_see_driver()
+	if !driver_found:
+		scan=clamp(scan+dt*(1.6 if lit else -2.2),0.,1.)
+		driver_found=scan>=1.
+	reflectors.emission_energy_multiplier=1.9 if lit else .52 if driver_found else .045
+
+func take_driver()->bool:
+	if !blackout or !driver_found or recovered or cam.global_position.distance_to(case_pos)>2.85 or !can_see_driver():return false
+	recovered=true
+	electronics=1
+	parts.visible=false
+	cable.visible=true
+	return true
+
 func _ready():
 	seed(2060)
 	add_child(preload("res://browser_review.gd").new())
@@ -340,6 +463,7 @@ func _ready():
 	import_browser_atrium()
 	setup_weather()
 	assemble_cart()
+	setup_torch()
 	grow(Vector3(23.86,.7,-13.1),2.85,self)
 	grow(Vector3(22.8,.12,-10.65),1.6,future)
 	grow(Vector3(19.86,.2,-12.1),2.1,future)
@@ -396,6 +520,7 @@ func _ready():
 	set_era(2060)
 
 func set_era(value:int):
+	if value==2060:leave_blackout()
 	release_cart()
 	cart.visible=value==2280
 	cart.collision_layer=1 if value==2280 else 0
@@ -462,7 +587,10 @@ func _unhandled_input(e):
 		body.rotate_y(-e.relative.x*0.002)
 		cam.rotation.x=clamp(cam.rotation.x-e.relative.y*0.002,-1.45,1.45)
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode==KEY_F:torch.visible=!torch.visible
+		if e.keycode==KEY_B:start_blackout()
 		if e.keycode==KEY_E and year==2280:
+			if !pushing and take_driver():return
 			if pushing:release_cart()
 			elif aim.get_collider()==cart:
 				pushing=true
@@ -494,14 +622,21 @@ func _physics_process(dt):
 		body.velocity=Vector3.ZERO
 	body.position.x=clamp(body.position.x,.48,24.51)
 	body.position.z=clamp(body.position.z,-13.51,-.49)
-	var target:=!pushing and aim.get_collider()==console.get_child(0)
+	if active:search_driver(dt)
+	var target:=!pushing and (!blackout or recovered) and aim.get_collider()==console.get_child(0)
 	hold=hold+dt if active and target and year==2280 and Input.is_key_pressed(KEY_E) else 0.0
 	if hold>=0.35: repair()
-	hud.text="HOPE    /    ATRIUM    /    "+str(year)+"\nT  switch era     M  wrist     Q  quality     Esc  cursor\nJ  draft     K  fan     V  mist"
+	hud.text="HOPE    /    ATRIUM    /    "+str(year)+"\nT  switch era     M  wrist     Q  quality     Esc  cursor\nJ  draft     K  fan     V  mist     F  flashlight     B  blackout"
 	if wrist: hud.text+="\nPower   %d EU     Polymer   %d     Electronics   %d"%[eu,polymer,electronics]
 	if year==2280:
 		if pushing:hud.text+="\nE   /   Release cart"
 		elif aim.get_collider()==cart:hud.text+="\nE   /   Take cart"
+		elif blackout and !driver_found:
+			hud.text+="\nF   /   Shine the flashlight on the striped case at reception   %d%%"%int(scan*100)
+		elif blackout and !recovered:
+			hud.text+="\nE   /   Take the driver from the striped case"
+		elif blackout and !restored and !target:
+			hud.text+="\nFollow the amber cable to the west console"
 		elif restored: hud.text+="\nOptional   /   Atrium lights restored"
 		elif target: hud.text+="\nHold E   /   Restore lighting   %d%%   /   15 EU + 1 polymer + 1 electronics"%int(hold/0.35*100)
 		elif wrist: hud.text+="\nOptional   /   Inspect the illuminated console on the west wall"

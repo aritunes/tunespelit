@@ -1,5 +1,11 @@
 # HopeTest · AriTunes edition
 
+## AriTunes v0.13 · Blackout
+
+Choose Blackout on the title screen. Press F, Y on a controller or Light on touch to switch the flashlight. Keep the beam on the striped case on the front of the reception desk. Approach and use E to take the driver. Follow the amber cable to the west work light and hold E to repair it. This mission leaves campaign saves untouched.
+
+The 2280 interiors are darker before power returns. The new beam has a concentrated center, softer spill and visible scattering through the atrium mist on Full and Max. The launcher includes a 16-second in-engine clip and matching flashlight comparisons. The v0.12 release stays available.
+
 ## AriTunes v0.12 · The Last Light
 
 The Welcome Atrium has long sunset shadows, a storm skyline, creeping vines, cracked glass and weathered stone. In 2280, water reacts to footsteps, cart wheels and drips. The door and fan steer the mist. Secondary reflection and fog detail can scale down to keep the picture responsive. Try the storm shortcut and press T to compare years, J to change the door and K to toggle extraction in 2280. The v0.11 preview remains playable with its original save.

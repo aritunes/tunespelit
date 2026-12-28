@@ -1,12 +1,12 @@
-// Can be run from the v0.12 title screen in a fresh test profile with ?hold=1&q=max or ?hold=1&q=low.
+// Can be run from the v0.13 title screen in a fresh test profile with ?hold=1&q=max or ?hold=1&q=low.
 async function testStorm(api) {
   function check(ok, label) { if (!ok) throw Error(label); }
-  const key = 'aritunes.hopetest.v012.save.v1';
+  const key = 'aritunes.hopetest.v013.save.v1';
   const keep = localStorage.getItem(key);
   const input = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }));
   const quality = api.opts.quality;
   const full = quality !== 'low';
-  check(document.title.includes('v0.12'), 'Wrong build');
+  check(document.title.includes('v0.13'), 'Wrong build');
   check(!document.getElementById('title').hidden, 'Title hidden');
   document.getElementById('study').click();
   api.advance(8); api.draw();
@@ -46,5 +46,27 @@ async function testStorm(api) {
   check(api.G.state.era===2280 && api.G.stormCart,'Storm switch');
   api.G.save();check(localStorage.getItem(key)===keep,'Preview saved over campaign');
   check(api.renderer.getContext().getError() === 0,'WebGL error');
-  return {quality, ripples, wakes, door:true, fan:true, switched:true, mist:api.mistActive, zone:api.zone, era:api.G.state.era, saved: false};
+  // Aiming, collecting a part, and repair all go through actual inputs.
+  document.getElementById('blackout').click();
+  api.advance(18);api.paint(.016);
+  check(api.blackout.on && api.blackout.beam<.02 && !api.G.state.atriumLit,'Blackout did not start dark');
+  const look=(x,y,u,v,z)=>api.look(x,y,0,Math.atan2(v-y,u-x),Math.atan2(z-1.7,Math.hypot(u-x,v-y)));
+  const aim=()=>look(15.05,8.35,16.62,10.26,.79);
+  aim();api.advance(66);tap('KeyE');api.advance(3);
+  check(!api.blackout.seen && !api.blackout.taken && api.G.state.electronics===0,'Pickup without beam');
+  tap('KeyF');api.advance(19);
+  look(15.05,8.35,4,7,1);api.advance(45);
+  check(!api.blackout.seen && !api.blackout.progress,'Interrupted scan should fade');
+  aim();api.advance(48);api.paint(.016);
+  check(api.blackout.seen && !api.blackout.taken,'Scan failed');
+  tap('KeyE');api.advance(4);
+  check(api.blackout.taken && api.G.state.electronics===1,'Missing driver');
+  look(4.2,6.9,2,7,1.53);api.advance(6);
+  input('KeyE',true);api.advance(34);input('KeyE',false);api.advance(10);
+  check(api.blackout.complete && api.G.state.battery.charge===20 && api.G.state.electronics===0,'Repair did not spend the right resources');
+  api.G.save();check(localStorage.getItem(key)===keep,'Blackout overwrote campaign');
+  tap('KeyT');api.advance(7);api.paint(.016);
+  check(!api.blackout.on && api.G.state.era===2060,'Exit blackout');
+  check(api.renderer.getContext().getError()===0,'Flashlight rendering error');
+  return {quality, blackout:true, ripples, wakes, door:true, fan:true, switched:true, mist:api.mistActive, zone:api.zone, era:api.G.state.era, saved: false};
 }

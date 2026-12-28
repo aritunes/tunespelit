@@ -1,3 +1,7 @@
+AriTunes v0.13 · Blackout
+Open v013/index.html or https://aritunes.github.io/tunespelit/HopeTest/v013/
+Choose Blackout on the title screen. Press F, Y on a controller or Light on touch to switch the flashlight. Keep the beam on the striped case on the front of the reception desk. Approach and use E to take the driver. Follow the amber cable to the west work light and hold E to repair it. This mission leaves campaign saves untouched.
+
 AriTunes v0.12 · The Last Light
 Open v012/index.html or https://aritunes.github.io/tunespelit/HopeTest/v012/
 Choose Atrium storm to compare eras with T without saving. In 2280 press J for the door and K for the fan. Use Max for the most detailed picture.
