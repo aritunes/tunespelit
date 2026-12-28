@@ -1,4 +1,4 @@
-# HopeTest v0.13 · Blackout
+# HopeTest v0.13.2 · Blackout
 
 Open project.godot in Godot 4.8 with Forward+ and keep ../HopeTest/src/assets next to native. On Ari's PC, Play.cmd uses the portable engine two levels above native.
 
@@ -9,6 +9,10 @@ This experiment covers the Welcome Atrium. The browser build on this branch reta
 - In 2280, face the lit console at the west wall and hold E to restore power. Face the service cart to take or release it with E.
 - J toggles the draft, K toggles extraction after power returns, V toggles volumetric fog and Q adjusts quality. In the browser storm shortcut, J operates the terrace door.
 - Run `godot --audio-driver Dummy --headless --script res://test.gd` from native for cart, ripple, year and repair checks.
+
+## Service equipment
+
+The scanner, coil, hinged cover, cable, work light and hanging connector use the same mesh pack as the browser. The glove shader, sky and wet reflections are native. To rebuild the pack run `electron tools/export-hardware.cjs` from this checkout after installing HopeTest dependencies. When the main worktree is adjacent, use `--source=../HopeTest` to export directly from the main build. The exporter validates the GLB and compresses it to native/hardware.bin.
 
 ## Keeping the builds together
 

@@ -66,7 +66,21 @@ export const POSES = {
 };
 // The little scanner in a gloved hand, low and right. It hangs from the camera, drawn small and close so it never goes through a wall.
 export function makeHand(S) {
-  const fill = new THREE.Color(0), g = new THREE.Group(), K = 0.36, in_ = build('grip', { dev: paint(S, { color: 0x34383a, rough: 0.46, metal: 0.1, tex: 0.25, bump: 0.25, size: 0.12, wear: 0.35, env: 0.9, fill }), lens: new THREE.MeshBasicMaterial({ color: 0xffe2b4 }), glove: paint(S, { color: 0x75634f, rough: 0.82, grain: S.cloth, tex: 0.6, bump: 0.8, size: 0.06, wear: 0.12, env: 0.8, fill }), sleeve: paint(S, { color: 0x8d8674, rough: 0.95, grain: S.cloth, tex: 0.7, bump: 0.9, size: 0.09, env: 0.8, fill }) }, { cast: false });
+  const fill = new THREE.Color(0), g = new THREE.Group(), K = 0.36, in_ = build('grip', { dev: paint(S, { color: 0x34383a, rough: 0.46, metal: 0.1, tex: 0.25, bump: 0.25, size: 0.12, wear: 0.35, env: 0.9, fill }), lens: new THREE.MeshBasicMaterial({ color: 0xffe2b4 }), glove: paint(S, { color: 0x75634f, rough: 0.82, grain: S.cloth, tex: 0.6, bump: 0.8, size: 0.06, wear: 0.12, env: 0.8, fill, deco:/* glsl */`
+    if(uAtrium.w>.5){
+      vec2 uv=vec2(vOP.x*1.3+vOP.z*.62,vOP.y+vOP.z*.83);
+      float grain=texture2D(uNoise,uv*11.).r;
+      float weave=sin(uv.x*2840.)*sin(uv.y*3070.);
+      float stripe=sin((vOP.z+.14*vOP.x)*313.+.4*sin(vOP.y*197.));
+      float rib=smoothstep(.72,.99,stripe);
+      float seam=smoothstep(.54,.91,abs(on.y))*(.4+.6*grain);
+      float pads=smoothstep(.54,.96,grain+.24*abs(on.z));
+      diffuseColor.rgb*=mix(vec3(.26,.32,.39),vec3(.87,.86,.81),seam);
+      diffuseColor.rgb*=.91+.13*weave+.18*grain-.31*rib;
+      diffuseColor.rgb+=pads*vec3(.034,.024,.014);
+      dn+=.13*vec3(rib,weave,grain-.5);
+      gRough=mix(.81,.43,pads);
+    }` }), sleeve: paint(S, { color: 0x8d8674, rough: 0.95, grain: S.cloth, tex: 0.7, bump: 0.9, size: 0.09, env: 0.8, fill }) }, { cast: false });
   const c = document.createElement('canvas'); c.width = 160; c.height = 192; const q = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const face = new THREE.Mesh(new THREE.PlaneGeometry(0.0425, 0.0515), new THREE.MeshBasicMaterial({ map: t, color: 0xb8c4b8 })); face.rotation.x = -Math.PI / 2; face.position.set(0, 0.01165, -0.010); in_.add(face); in_.position.set(0.150, -0.128, -0.37); in_.rotation.set(0.62, 0.20, 0.05, 'YXZ'); in_.traverse(o => { o.castShadow = o.receiveShadow = false; o.frustumCulled = false; }); const hold = new THREE.Group(); hold.add(in_); g.add(hold); g.scale.setScalar(K); g.visible = false;
   // Clipped alloy rails, rubber bumper ribs and two recessed latch studs.
   // Batch the trim so the close-up has a fixed draw cost.
@@ -94,7 +108,7 @@ export function makeHand(S) {
   batch(unit,new THREE.MeshBasicMaterial({color:0xe69641}),insert);
   in_.add(trim);
   c.width=320;c.height=384;t.anisotropy=4;
-  let last = '', hist = [], ly = 0, lp = 0, sx = 0, sy = 0;
+  let motion=0,previous=0,wrist=0, last = '', hist = [], ly = 0, lp = 0, sx = 0, sy = 0;
   const show=(d,phase,progress)=>{
     const s=d>20?'--.--':d.toFixed(2), scan=Math.round(progress*14);
     const key=s+'|'+phase+'|'+scan;
@@ -128,7 +142,18 @@ export function makeHand(S) {
     t.needsUpdate=true;
   };
   return { g, fill, lens: new THREE.Vector3(0.13, -0.05, -0.45).multiplyScalar(K), tick(dt, up, { yaw, pitch, walked, k, aspect, dist, phase=0, progress=0 }) { g.visible = up > 0.02; if (!g.visible) return; const f = Math.min(1, dt * 9); sx += (Math.max(-0.05, Math.min(0.05, (yaw - ly) * 0.35)) - sx) * f; sy += (Math.max(-0.04, Math.min(0.04, (pitch - lp) * -0.35)) - sy) * f; ly = yaw; lp = pitch; const e = (1 - up) * (1 - up), nar = Math.min(1, aspect / 1.25);
-    hold.position.set(sx + Math.sin(walked * 2.15) * k * 0.35 - 0.15 * (1 - nar) * 0.9, sy - Math.abs(Math.cos(walked * 2.15)) * k * 0.4 - e * 0.30, 0); hold.rotation.set(-e * 0.6, 0, sx * 0.8); show(dist,phase,progress); } };
+    hold.position.set(sx + Math.sin(walked * 2.15) * k * 0.35 - 0.15 * (1 - nar) * 0.9, sy - Math.abs(Math.cos(walked * 2.15)) * k * 0.4 - e * 0.30, 0); hold.rotation.set(-e * 0.6, 0, sx * 0.8); // The scanner rocks at lock and dips out of the way while handling the part.
+    if(phase!==previous){motion=0;previous=phase;}
+    motion+=dt;
+    const kick=phase>=2?Math.sin(Math.PI*Math.min(1,motion/(phase===2?.35:.78))):0;
+    wrist=THREE.MathUtils.damp(wrist,kick*(phase===2?.23:1),18,dt);
+    if(phase){
+      hold.position.y-=wrist*.076;
+      hold.position.x+=wrist*.029;
+      hold.rotation.z-=.21*wrist;
+      hold.rotation.x+=.145*wrist;
+    }
+    show(dist,phase,progress); } };
 }
 
 // What was painted on the capsule, and what the way down did to it. Plates, rivets, the orange band, soot climbing from the shield.

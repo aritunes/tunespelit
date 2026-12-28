@@ -138,21 +138,35 @@ func grow(p:Vector3,height:float,parent:Node3D):
 	bunch.transform_format=MultiMesh.TRANSFORM_3D
 	bunch.use_colors=true
 	var leaf:=PlaneMesh.new()
-	leaf.size=Vector2(.095,.185)
+	leaf.size=Vector2(.064,.142)
+	leaf.subdivide_width=1
+	leaf.subdivide_depth=4
 	var green:=paint("9db376")
 	green.cull_mode=BaseMaterial3D.CULL_DISABLED
 	green.vertex_color_use_as_albedo=true
-	leaf.material=green
-	bunch.mesh=leaf
-	bunch.instance_count=1250
+	green.roughness=.54
+	green.metallic=0.
+	# Taper and fold the blade along its midrib. Vary clusters by branch.
+	var arrays:=leaf.get_mesh_arrays()
+	var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	for i in vertices.size():
+		var z:=vertices[i].z/.071
+		vertices[i].x*=maxf(.02,1.-z*z)
+		vertices[i].y=abs(vertices[i].x)*.41+.012*z*z
+	arrays[Mesh.ARRAY_VERTEX]=vertices
+	var blade:=ArrayMesh.new()
+	blade.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	blade.surface_set_material(0,green)
+	bunch.mesh=blade
+	bunch.instance_count=2350
 	for k in bunch.instance_count:
 		var theta:=randf()*TAU
 		var r:=randf_range(.04,.77)
 		var dy:=randf_range(-.83,.81)
-		r*=1.-abs(dy*.65)
+		r*=(1.-abs(dy*.78))*(1.+.21*sin(4.*theta+dy*3.))
 		var offset:=Vector3(cos(theta)*r,dy*.4*height,sin(theta)*r)
 		bunch.set_instance_transform(k,Transform3D(Basis.from_euler(Vector3(randf_range(-1.,1.),theta,randf_range(-1.,1.))),offset))
-		bunch.set_instance_color(k,Color(.48,.72,.24)*randf_range(.18,.95))
+		bunch.set_instance_color(k,Color(.31,.59,.22)*randf_range(.12,.93))
 	group.multimesh=bunch
 	parent.add_child(group)
 	group.position=p+Vector3.UP*height*.77
@@ -242,10 +256,10 @@ func setup_weather():
 	process.initial_velocity_max=6.
 	rain.process_material=process
 	var line:=BoxMesh.new()
-	line.size=Vector3(.003,.095,.003)
+	line.size=Vector3(.0016,.067,.0016)
 	var drops:=paint("bbd9ed",.18)
 	drops.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	drops.albedo_color.a=.47
+	drops.albedo_color.a=.29
 	line.material=drops
 	rain.draw_pass_1=line
 	bright.add_child(lamp)
@@ -342,9 +356,9 @@ var driver_found:=false
 var recovered:=false
 var scan:=0.
 var case_pos:=Vector3(16.62,.79,-10.26)
-var parts:=Node3D.new()
-var cable:=Node3D.new()
-var reflectors:StandardMaterial3D
+var rig=preload("res://hardware.gd").new()
+var cable:Node3D
+var console_display:MeshInstance3D
 var exhibit_spot:SpotLight3D
 var stored:Dictionary={}
 
@@ -361,40 +375,9 @@ func setup_torch():
 	torch.shadow_enabled=true
 	torch.shadow_normal_bias=.018
 	torch.visible=false
-	future.add_child(parts)
-	future.add_child(cable)
-	parts.visible=false
-	cable.visible=false
-	parts.position=case_pos
-	var steel:=paint("283238")
-	var amber:=paint("feab36")
-	reflectors=paint("ffeda1",.06)
-	for layer in [0,1,2]:
-		var box:=BoxMesh.new()
-		box.size=[Vector3(.58,.33,.15),Vector3(.54,.27,.025),Vector3(.47,.19,.021)][layer]
-		shape(box,Vector3(0,0,[-.078,.002,.022][layer]),amber if layer==1 else steel,parts)
-	for k in range(-2,3):
-		var strip:=BoxMesh.new()
-		strip.size=Vector3(.031,.126,.012)
-		shape(strip,Vector3(.064*k,0,.043),reflectors,parts).rotation.z=-.48
-	var status:=BoxMesh.new()
-	status.size=Vector3(.084,.022,.018)
-	shape(status,Vector3(0,.134,.043),paint("ff4121",2.),parts)
-	var luminous:=paint("ffac46",2.)
-	var track:=[Vector3(15.9,.05,-9.78),Vector3(14.5,.05,-8.35),Vector3(13.2,.05,-7.1),Vector3(2,.05,-7)]
-	for j in range(1,track.size()):
-		var start:Vector3=track[j-1]
-		var finish:Vector3=track[j]
-		var length:=start.distance_to(finish)
-		var cord:=BoxMesh.new()
-		cord.size=Vector3(.064,.031,length)
-		shape(cord,start.lerp(finish,.5),steel,cable).look_at(finish)
-		var d:=.21
-		while d<length:
-			var bead:=BoxMesh.new()
-			bead.size=Vector3(.041,.018,.125)
-			shape(bead,start.lerp(finish,d/length)+Vector3.UP*.021,luminous,cable).look_at(finish+Vector3.UP*.021)
-			d+=.83
+	future.add_child(rig)
+	rig.setup(cam)
+	cable=rig.pieces.Cable
 
 func start_blackout():
 	if !blackout:
@@ -411,15 +394,23 @@ func start_blackout():
 	torch.visible=false
 	body.position=Vector3(11.7,1,-5.1)
 	body.rotation.y=-PI/2+.522
-	cam.rotation.x=-.085
-	parts.visible=true
-	cable.visible=false
-	reflectors.emission_energy_multiplier=.06
-	env.ambient_light_energy=.085
-	env.tonemap_exposure=.65
-	sun.light_energy=.085
-	exhibit_spot.light_energy=5.
-	env.volumetric_fog_density=.021
+	cam.rotation.x=-.036
+	console.visible=false
+	console_display.visible=false
+	rig.stop()
+	rig.update_rig(0.,self)
+	env.ambient_light_color=Color("82afdb")
+	env.ambient_light_energy=.28
+	env.tonemap_exposure=.98
+	sun.light_color=Color("90c5fc")
+	sun.light_energy=.48
+	exhibit_spot.light_energy=10.
+	torch.light_energy=15.
+	torch.spot_angle=30.
+	torch.spot_angle_attenuation=3.45
+	env.volumetric_fog_density=.017
+	sky_shader.set_shader_parameter("blackout",1.)
+	wet.set_shader_parameter("blackout",1.)
 
 func leave_blackout():
 	if !blackout:return
@@ -429,8 +420,14 @@ func leave_blackout():
 	polymer=stored.polymer
 	electronics=stored.parts
 	torch.visible=false
-	parts.visible=false
-	cable.visible=false
+	rig.stop()
+	console.visible=true
+	console_display.visible=true
+	torch.light_energy=38.
+	torch.spot_angle=25.
+	torch.spot_angle_attenuation=1.6
+	sky_shader.set_shader_parameter("blackout",0.)
+	wet.set_shader_parameter("blackout",0.)
 	exhibit_spot.light_energy=24.
 	env.tonemap_exposure=1.
 
@@ -446,13 +443,11 @@ func search_driver(dt:float):
 	if !driver_found:
 		scan=clamp(scan+dt*(1.6 if lit else -2.2),0.,1.)
 		driver_found=scan>=1.
-	reflectors.emission_energy_multiplier=1.9 if lit else .52 if driver_found else .045
 
 func take_driver()->bool:
 	if !blackout or !driver_found or recovered or cam.global_position.distance_to(case_pos)>2.85 or !can_see_driver():return false
 	recovered=true
 	electronics=1
-	parts.visible=false
 	cable.visible=true
 	return true
 
@@ -492,7 +487,7 @@ func _ready():
 		if j%3!=0:
 			block(pos-Vector3.UP*h*.25,Vector3(width,h*.55,3.8),city).reparent(future)
 	console=block(Vector3(2,.76,-7),Vector3(.33,1.52,.38),steel,true)
-	block(Vector3(2.17,1.3,-7),Vector3(.02,.27,.25),paint("82d2ee",2))
+	console_display=block(Vector3(2.17,1.3,-7),Vector3(.02,.27,.25),paint("82d2ee",2))
 	var col:=CollisionShape3D.new()
 	col.shape=CapsuleShape3D.new()
 	body.add_child(col)
@@ -516,7 +511,7 @@ func _ready():
 	layer.add_child(dot)
 	dot.text="+"
 	dot.position=Vector2(634,348)
-	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	if not OS.has_feature('headless') and OS.get_cmdline_user_args().is_empty(): Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	set_era(2060)
 
 func set_era(value:int):
@@ -556,6 +551,10 @@ func update_lamps():
 
 func _process(dt):
 	elapsed+=dt
+	if blackout:
+		rig.update_rig(dt,self)
+		torch.light_energy=clampf(2.6+minf(cam.global_position.distance_to(Vector3(2,1.45,-7)),cam.global_position.distance_to(case_pos))*2.,6.,18.)
+		wet.set_shader_parameter("cable_live",.18 if restored else 1. if recovered else 0.)
 	wet.set_shader_parameter("seconds",elapsed)
 	for i in fog_patches.size():
 		var f:=fog_patches[i]
@@ -613,7 +612,10 @@ func _physics_process(dt):
 	if active:
 		v.x=float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A))
 		v.z=float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))
-	body.velocity=body.basis*v.normalized()*(6 if Input.is_key_pressed(KEY_SHIFT) else 3.5)
+	advance_player(dt,v,active,Input.is_key_pressed(KEY_E),Input.is_key_pressed(KEY_SHIFT))
+
+func advance_player(dt:float,v:Vector3,active:bool,using_part:bool,running:bool):
+	body.velocity=body.basis*v.normalized()*(6. if running else 3.5)
 	body.velocity.y=-2
 	var before:=body.position
 	body.move_and_slide()
@@ -624,7 +626,7 @@ func _physics_process(dt):
 	body.position.z=clamp(body.position.z,-13.51,-.49)
 	if active:search_driver(dt)
 	var target:=!pushing and (!blackout or recovered) and aim.get_collider()==console.get_child(0)
-	hold=hold+dt if active and target and year==2280 and Input.is_key_pressed(KEY_E) else 0.0
+	hold=hold+dt if active and target and year==2280 and using_part else 0.0
 	if hold>=0.35: repair()
 	hud.text="HOPE    /    ATRIUM    /    "+str(year)+"\nT  switch era     M  wrist     Q  quality     Esc  cursor\nJ  draft     K  fan     V  mist     F  flashlight     B  blackout"
 	if wrist: hud.text+="\nPower   %d EU     Polymer   %d     Electronics   %d"%[eu,polymer,electronics]
@@ -636,7 +638,7 @@ func _physics_process(dt):
 		elif blackout and !recovered:
 			hud.text+="\nE   /   Take the driver from the striped case"
 		elif blackout and !restored and !target:
-			hud.text+="\nFollow the amber cable to the west console"
+			hud.text+="\nFollow the amber cable to the west work light"
 		elif restored: hud.text+="\nOptional   /   Atrium lights restored"
 		elif target: hud.text+="\nHold E   /   Restore lighting   %d%%   /   15 EU + 1 polymer + 1 electronics"%int(hold/0.35*100)
 		elif wrist: hud.text+="\nOptional   /   Inspect the illuminated console on the west wall"
