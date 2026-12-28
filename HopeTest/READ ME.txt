@@ -1,0 +1,25 @@
+HOPE - first-person prototype, v0.9
+Two lives, one place, 220 years apart. What you save decides the way down.
+
+TO PLAY
+Unzip, then double-click HOPE.html. It opens in Chrome, Edge, Firefox or Safari.
+Nothing to install, and no internet needed. Sound on. A run takes about 15-20 minutes.
+On a phone, or without unzipping, play it here: https://mbace1.github.io/Sharez/hope/
+
+CONTROLS (also in the game's menu)
+                    Keyboard and mouse        Controller           Touch
+Walk / look         WASD / mouse              left / right stick   left / right thumb
+Go faster           Shift                     press left stick     push thumb further
+Use                 E or click (hold when     A                    the button that appears
+                    it says so)
+Put down, step back G                         B                    the button that appears
+Wrist computer      M                         View                 Wrist
+Head lamp           F                         Y                    automatic
+Hint                H                         X                    pause menu
+Pause               Esc                       Menu                 II
+
+RUNNING SLOWLY?
+Options > Picture: Fast.
+
+This is a prototype: there is no music yet, and the spoken lines are placeholders.
+All rights reserved. licences.txt covers the open-source code inside.
