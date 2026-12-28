@@ -1,3 +1,7 @@
+AriTunes v0.13.1 · Blackout
+Open v0131/index.html or https://aritunes.github.io/tunespelit/HopeTest/v0131/
+Choose Blackout. Press F and hold the beam on the striped case until the scanner reads LOCK. Approach and press E. Follow the amber cable, then hold E at the lamp. The mission does not save. Campaign progress and preferences are shared with v0.13.
+
 AriTunes v0.13 · Blackout
 Open v013/index.html or https://aritunes.github.io/tunespelit/HopeTest/v013/
 Choose Blackout on the title screen. Press F, Y on a controller or Light on touch to switch the flashlight. Keep the beam on the striped case on the front of the reception desk. Approach and use E to take the driver. Follow the amber cable to the west work light and hold E to repair it. This mission leaves campaign saves untouched.

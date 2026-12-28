@@ -1,4 +1,4 @@
-// Can be run from the v0.13 title screen in a fresh test profile with ?hold=1&q=max or ?hold=1&q=low.
+// Can be run from the v0.13.1 title screen in a fresh test profile with ?hold=1&q=max or ?hold=1&q=low.
 async function testStorm(api) {
   function check(ok, label) { if (!ok) throw Error(label); }
   const key = 'aritunes.hopetest.v013.save.v1';
@@ -6,7 +6,7 @@ async function testStorm(api) {
   const input = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }));
   const quality = api.opts.quality;
   const full = quality !== 'low';
-  check(document.title.includes('v0.13'), 'Wrong build');
+  check(document.title.includes('v0.13.1'), 'Wrong build');
   check(!document.getElementById('title').hidden, 'Title hidden');
   document.getElementById('study').click();
   api.advance(8); api.draw();

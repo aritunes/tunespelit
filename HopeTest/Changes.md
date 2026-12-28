@@ -1,5 +1,11 @@
 # HopeTest · AriTunes edition
 
+## AriTunes v0.13.1 · Blackout
+
+Filtered moonlight reveals the ruined skyline and wet tiles. The flashlight reflects in standing water and the warm work light cuts through low mist after repair. Full and Max show the atmospheric effects. The scanner reads distance to the active objective in metres. Scan the striped case until the lamp on it turns green, collect the driver, then follow the amber cable to the west socket.
+
+Blackout runs without autosaving. The main campaign and preferences use the existing v0.13 storage keys.
+
 ## AriTunes v0.13 · Blackout
 
 Choose Blackout on the title screen. Press F, Y on a controller or Light on touch to switch the flashlight. Keep the beam on the striped case on the front of the reception desk. Approach and use E to take the driver. Follow the amber cable to the west work light and hold E to repair it. This mission leaves campaign saves untouched.

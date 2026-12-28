@@ -43,7 +43,7 @@ export function paint(S, { color = 0xffffff, rough = 0.6, metal = 0, grain = nul
         gMoss = 0.; vec3 ln = normalize(on + (dn - on * dot(dn, on)) * uK.y);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normalMatrixV * ln) * (gl_FrontFacing ? 1. : -1.); { vec3 ve = normalize(vViewPosition); float nv = dot(normal, ve); if (nv < .12) { normal = normalize(normal + ve * (.12 - nv) * 1.6); vEdge = clamp((.12 - nv) * 4., 0., 1.); } }')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uFill * vHol * (.30 + .70 * clamp(dot(normal, normalize(vec3(-.55, .75, .35))), 0., 1.));')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uFill * vHol * (.30 + .70 * clamp(dot(normal, normalize(vec3(-.55, .75, .35))), 0., 1.)); if(uAtrium.w>.5) totalEmissiveRadiance+=vec3(.048,.14,.21)*min(1.,uFill.g)*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n { float vh = max(vHol, 1. - uK2.y); float o = vh, sh = shade(vViewPosition.z); reflectedLight.indirectDiffuse *= o * bounce(sh, diffuseColor.rgb); reflectedLight.indirectSpecular *= o * vh * mix(1., sh, .8); vec3 ds = reflectedLight.directSpecular; reflectedLight.directSpecular = ds / (1. + max(ds.r, max(ds.g, ds.b)) * .30); /* polished edges glint, they do not flood the frame */ }')
       .replace('#include <fog_fragment>', FOG);
     sh.fragmentShader = 'uniform mat3 normalMatrix;\n#define normalMatrixV normalMatrix\n' + sh.fragmentShader; };
@@ -68,10 +68,67 @@ export const POSES = {
 export function makeHand(S) {
   const fill = new THREE.Color(0), g = new THREE.Group(), K = 0.36, in_ = build('grip', { dev: paint(S, { color: 0x34383a, rough: 0.46, metal: 0.1, tex: 0.25, bump: 0.25, size: 0.12, wear: 0.35, env: 0.9, fill }), lens: new THREE.MeshBasicMaterial({ color: 0xffe2b4 }), glove: paint(S, { color: 0x75634f, rough: 0.82, grain: S.cloth, tex: 0.6, bump: 0.8, size: 0.06, wear: 0.12, env: 0.8, fill }), sleeve: paint(S, { color: 0x8d8674, rough: 0.95, grain: S.cloth, tex: 0.7, bump: 0.9, size: 0.09, env: 0.8, fill }) }, { cast: false });
   const c = document.createElement('canvas'); c.width = 160; c.height = 192; const q = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const face = new THREE.Mesh(new THREE.PlaneGeometry(0.0425, 0.0515), new THREE.MeshBasicMaterial({ map: t, color: 0xb8c4b8 })); face.rotation.x = -Math.PI / 2; face.position.set(0, 0.01165, -0.010); in_.add(face); in_.position.set(0.150, -0.128, -0.37); in_.rotation.set(0.62, 0.20, 0.05, 'YXZ'); in_.traverse(o => { o.castShadow = o.receiveShadow = false; o.frustumCulled = false; }); const hold = new THREE.Group(); hold.add(in_); g.add(hold); g.scale.setScalar(K); g.visible = false;
+  // Clipped alloy rails, rubber bumper ribs and two recessed latch studs.
+  // Batch the trim so the close-up has a fixed draw cost.
+  const trim=new THREE.Group();
+  function batch(geometry,material,parts){
+    const inst=new THREE.InstancedMesh(geometry,material,parts.length);
+    parts.forEach(([x,y,z,w,h,d],i)=>inst.setMatrixAt(i,new THREE.Matrix4().makeScale(w,h,d).setPosition(x,y,z)));
+    trim.add(inst);
+  }
+  const rubber=[],alloy=[],insert=[],studs=[];
+  for(const sign of [-1,1]){
+    alloy.push([.022*sign,.0118,-.01,.0012,.0014,.054]);
+    alloy.push([0,.0118,-.01+.0264*sign,.044,.0014,.0011]);
+    for(const z of [-.039,.02])studs.push([.019*sign,.0121,z,.0018,.0014,.0018]);
+    for(let i=0;i<5;i++)rubber.push([.027*sign,.002,-.049-.006*i,.005,.021,.0034]);
+    insert.push([.010*sign,.0141,.029,.006,.0006,.001]);
+  }
+  for(let i=0;i<5;i++)rubber.push([0,.019,-.052-.006*i,.033,.004,.0028]);
+  insert.push([0,.013,-.042,.026,.002,.0016],[0,.0141,.045,.02,.0009,.0015]);
+  const unit=new THREE.BoxGeometry(1,1,1);
+  batch(unit,new THREE.MeshStandardMaterial({color:0x191f21,roughness:.7}),rubber);
+  const steel=new THREE.MeshStandardMaterial({color:0x91a4ab,roughness:.32,metalness:.59,emissive:0x11202b});
+  batch(unit,steel,alloy);
+  batch(new THREE.CylinderGeometry(1,1,1,8),steel,studs);
+  batch(unit,new THREE.MeshBasicMaterial({color:0xe69641}),insert);
+  in_.add(trim);
+  c.width=320;c.height=384;t.anisotropy=4;
   let last = '', hist = [], ly = 0, lp = 0, sx = 0, sy = 0;
-  const show = d => { const s = d > 20 ? '--.--' : d.toFixed(2); if (s === last) return; last = s; hist.push(d > 20 ? 0.05 : Math.min(1, 1.2 / (0.4 + d))); if (hist.length > 14) hist.shift(); q.fillStyle = '#06100c'; q.fillRect(0, 0, 160, 192); q.fillStyle = '#9fd8bd'; q.font = '600 25px "Segoe UI",Roboto,Arial,sans-serif'; q.fillText('PROX', 14, 38); q.font = '600 39px "Segoe UI",Roboto,Arial,sans-serif'; q.fillText(s, 14, 88); q.font = '500 23px "Segoe UI",Roboto,Arial,sans-serif'; q.fillText('m', 118, 88); q.globalAlpha = 0.75; hist.forEach((h, i) => q.fillRect(16 + i * 9, 170 - h * 52, 5, 4 + h * 52)); q.globalAlpha = 0.25; q.fillRect(14, 104, 132, 2); q.globalAlpha = 1; t.needsUpdate = true; };
-  return { g, fill, lens: new THREE.Vector3(0.13, -0.05, -0.45).multiplyScalar(K), tick(dt, up, { yaw, pitch, walked, k, aspect, dist }) { g.visible = up > 0.02; if (!g.visible) return; const f = Math.min(1, dt * 9); sx += (Math.max(-0.05, Math.min(0.05, (yaw - ly) * 0.35)) - sx) * f; sy += (Math.max(-0.04, Math.min(0.04, (pitch - lp) * -0.35)) - sy) * f; ly = yaw; lp = pitch; const e = (1 - up) * (1 - up), nar = Math.min(1, aspect / 1.25);
-    hold.position.set(sx + Math.sin(walked * 2.15) * k * 0.35 - 0.15 * (1 - nar) * 0.9, sy - Math.abs(Math.cos(walked * 2.15)) * k * 0.4 - e * 0.30, 0); hold.rotation.set(-e * 0.6, 0, sx * 0.8); show(dist); } };
+  const show=(d,phase,progress)=>{
+    const s=d>20?'--.--':d.toFixed(2), scan=Math.round(progress*14);
+    const key=s+'|'+phase+'|'+scan;
+    if(key===last)return;
+    last=key;
+    trim.visible=phase!==0;
+    face.material.color.setHex(phase?0xffffff:0xb8c4b8);
+    hist.push(d>20?.05:Math.min(1,1.2/(.4+d)));
+    if(hist.length>14)hist.shift();
+    q.setTransform(2,0,0,2,0,0);
+    const bg=q.createLinearGradient(0,0,150,192);
+    bg.addColorStop(0,'#1c383e');bg.addColorStop(1,'#020a10');
+    q.fillStyle=bg;q.fillRect(0,0,160,192);
+    function label(str,x,y,px,ink){
+      q.fillStyle=ink;q.font='bold '+px+'px "Segoe UI", Arial, sans-serif';q.fillText(str,x,y);
+    }
+    const ink=phase===3?'#ffc980':'#7ef6ef';
+    label(['PROX','SCAN','LOCK','LAMP','LIT'][phase],10,34,25,ink);
+    for(let i=0;i<3;i++)q.fillRect(117+i*10,31-i*5,6,6+i*5);
+    label(s,9,92,42,'#e8ffff');label('m',124,92,24,ink);
+    q.fillStyle='#538289';q.fillRect(10,109,140,1.5);
+    const length=phase===2?14:phase===1&&scan?scan:Math.round(14*Math.max(0,1-d/16));
+    if(phase){
+      label(phase<=2?'DRIVER':phase===3?'WEST':'ONLINE',10,143,20,ink);
+      for(let i=0;i<14;i++){
+        q.fillStyle=i<length?ink:'#20404c';q.fillRect(10+i*10,155,7,21);
+      }
+    }else{
+      q.fillStyle=ink;hist.forEach((v,i)=>q.fillRect(12+i*10,170-v*46,6,5+v*46));
+    }
+    t.needsUpdate=true;
+  };
+  return { g, fill, lens: new THREE.Vector3(0.13, -0.05, -0.45).multiplyScalar(K), tick(dt, up, { yaw, pitch, walked, k, aspect, dist, phase=0, progress=0 }) { g.visible = up > 0.02; if (!g.visible) return; const f = Math.min(1, dt * 9); sx += (Math.max(-0.05, Math.min(0.05, (yaw - ly) * 0.35)) - sx) * f; sy += (Math.max(-0.04, Math.min(0.04, (pitch - lp) * -0.35)) - sy) * f; ly = yaw; lp = pitch; const e = (1 - up) * (1 - up), nar = Math.min(1, aspect / 1.25);
+    hold.position.set(sx + Math.sin(walked * 2.15) * k * 0.35 - 0.15 * (1 - nar) * 0.9, sy - Math.abs(Math.cos(walked * 2.15)) * k * 0.4 - e * 0.30, 0); hold.rotation.set(-e * 0.6, 0, sx * 0.8); show(dist,phase,progress); } };
 }
 
 // What was painted on the capsule, and what the way down did to it. Plates, rivets, the orange band, soot climbing from the shield.

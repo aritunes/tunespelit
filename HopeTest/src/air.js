@@ -58,11 +58,11 @@ export function makeAir(scene, W) {
         void main(){ vec3 B = vec3(21., 12., 21.), wind = vec3(-.105 - .086 * aR.x, -1., .12); float sp = 7.5 + aR.w * 2.5; vec3 p = aR.xyz * B + wind * uTime * sp;
           float gust=.86*uTime;
           p.x+=.38*sin(gust);
-          wind.x+=.33*cos(gust)/sp; p = mod(p - uC + B * .5, B) - B * .5 + uC; float len = .074 + aR.w * .132; vec3 a = -normalize(wind); vec3 v = p + a * position.y * len; float d = length(v - uC);
-          vec3 s = normalize(cross(a, v - uC)); v += s * position.x * max(.0012, d * .83 / uPx); vA = min(.8, .0012 / (d * 1.7 / uPx) + .24) * (1.-smoothstep(7.,10.4,d)) * smoothstep(1.2,2.8,d) * step(aR.y * .98 + .01, uRain); vQ = position.xy; vW = v;
+          wind.x+=.33*cos(gust)/sp; p = mod(p - uC + B * .5, B) - B * .5 + uC; float len = .046 + aR.w * .087; vec3 a = -normalize(wind); vec3 v = p + a * position.y * len; float d = length(v - uC);
+          vec3 s = normalize(cross(a, v - uC)); v += s * position.x * max(.00092, d * .79 / uPx); vA = min(.8, .0012 / (d * 1.7 / uPx) + .24) * (1.-smoothstep(7.,10.4,d)) * smoothstep(1.2,2.8,d) * step(aR.y * .98 + .01, uRain); vQ = position.xy; vW = v;
           bool room = v.x > -20. && v.x < 25. && v.z > -26. && v.z < .0 && v.y < 8.2; bool open = v.x > .4 && v.z > -10.7 && !(v.x > 14.4 && v.x < 19. && v.z < -10.2) && fract(sin(dot(floor(v.xz * vec2(.64, .57)), vec2(12.9, 78.2))) * 4375.5) > .30;
           if ((room && !open) || v.y < (v.x > 25. ? -.1 : .0) && room) vA = 0.; gl_Position = vA <= 0. ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(v, 1.); }`,
-      fragmentShader: `uniform vec3 uAmb, uDir, uC; uniform float uLamp; varying float vA; varying vec2 vQ; varying vec3 vW; void main(){ vec3 d = vW - uC; float L = length(d), c = smoothstep(.80, .97, dot(d / L, normalize(uDir))) * uLamp * 3.2 / (1. + L * L * .4); float a = vA * (1. - vQ.x * vQ.x) * sin(vQ.y * 3.14159) * .69; gl_FragColor = vec4(uAmb * 10. + vec3(1., .88, .68) * c * 3., a * min(1., .5 + c * 2.4)); }` }));
+      fragmentShader: `uniform vec3 uAmb, uDir, uC; uniform float uLamp; varying float vA; varying vec2 vQ; varying vec3 vW; void main(){ vec3 d = vW - uC; float L = length(d), c = smoothstep(.80, .97, dot(d / L, normalize(uDir))) * uLamp * 3.2 / (1. + L * L * .4); float a = vA * (1. - vQ.x * vQ.x) * sin(vQ.y * 3.14159) * .69; gl_FragColor = vec4(uAmb * 7. + vec3(.08,.14,.21) + vec3(.85,.90,.92) * min(1.35,c * 1.8), a * min(1., .5 + c * 2.4)); }` }));
     A.rain.frustumCulled = false; A.rain.renderOrder = 6; A.rain.visible = false; scene.add(A.rain); A.wet = k => { shared.uRain.value = k; A.rain.visible = k > 0.01; }; }
   A.setEra = (era, branch, present) => { for (const o of [...A.contacts, A.leaves]) o.visible = present(o.userData.tag, era, branch); };
   return A;

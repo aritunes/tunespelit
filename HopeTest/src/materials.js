@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 
 export const shared = {
-  uAtrium: {value:new THREE.Vector4()}, // sun, restored light, rainfall storage, exposed tiles
+  uAtrium: {value:new THREE.Vector4()}, // sun, restored light, rainfall storage, Blackout progress
   uTracks: {value:[new THREE.Vector4(),new THREE.Vector4(),new THREE.Vector4(),new THREE.Vector4()]},
   uWake: { value: Array.from({length:5},()=>new THREE.Vector4(0,0,-10,0)) },
   uAO: { value: null }, uAOOn: { value: 0 }, uAOSize: { value: new THREE.Vector2(2, 2) }, uNoise: { value: null }, uTime: { value: 0 },
@@ -163,7 +163,7 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
             float toDrain=min(length(vWP.xz-vec2(13.45,-3.5)),length(vWP.xz-vec2(21.45,-6.5)));
             float fall=1.-smoothstep(.12,1.8,toDrain);
             float pit=.35*n1.b+.31*n2.b+.15*hair.r+.19*slabHash;
-            float level=.438+uAtrium.z*(.066+.032*dripMask)-.128*fall+.022*sin(tiles.x*1.52+tiles.y*.45);
+            float level=.438+.024*step(.5,uAtrium.w)+uAtrium.z*(.066+.032*dripMask)-.128*fall+.022*sin(tiles.x*1.52+tiles.y*.45);
             gWet=age*uDamp*(1.-smoothstep(level-.026,level+.022,pit+(fine-.5)*.082))*(1.-terraceSeam*.72);
           }
           gMoss *= 1. - gWet;
@@ -271,6 +271,11 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
           float lod = mix(mix(3.4, 1.6, smoothstep(1., 16., dist)) + texRough * 1.4, .3, wetK), bl = (1. - wetK) * .010; vec3 rf = vec3(0.);
           for (int i = 0; i < 4; i++) { float o = float(i) - 1.5; rf += textureLod(uMirror, suv + rip + vec2(fract(o * .77) * .5 - .25, o) * bl + (1. - wetK) * (normal.xy - N0.xy) * .03, lod).rgb; }
           rf /= 4.; float k = max(polish * (.12 + .88 * fr), wetK * (.13 + .87 * pow(fr, .85)));
+          if(paving>.5 && uAtrium.w>.5){
+            // Sloped rainwater carries the actual beam and window into the room.
+            k+=wetK*(.11+.18*sqrt(fr))*(1.-stoneRelief);
+            rf*=vec3(1.04,1.12,1.17);
+          }
           outgoingLight = mix(outgoingLight, rf, clamp(k, 0., .95));
           if (paving>.5) {
             // Local highlights have to break at the mortar and follow the moving water.
@@ -284,6 +289,22 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
             float amberPath=(pow(nearLamp,92.)*1.9+.38*pillar)*sparkle;
             outgoingLight+=amber*amberPath*uAtrium.y*wetK;
             outgoingLight+=vec3(.31,.445,.53)*splash*wetK;
+            if(uAtrium.w>.5){
+              vec3 moon=normalize(vec3(.984,.167,-.112));
+              vec2 slope=texture2D(uNoise,vWP.xz*vec2(1.2,4.7)+rip*1.5).rg-.5;
+              float crossSea=reflected.z*moon.x-reflected.x*moon.z;
+              float band=exp(-abs(crossSea+slope.x*.11)*15.);
+              float core=pow(max(0.,dot(moon,reflected)),235.);
+              float floorGlaze=smoothstep(9.,19.,vWP.x)*smoothstep(.07,.55,reflected.x);
+              float silver=(.12*band+.63*core)*floorGlaze*(.45+1.32*smoothstep(-.2,.27,slope.y));
+              outgoingLight+=vec3(.40,.66,.97)*silver*wetK;
+              // Wet fragments along the edges of the service cable catch the LEDs.
+              float path=abs(vWP.z+7.+(vWP.x-2.)*.009);
+              float route=smoothstep(1.9,2.4,vWP.x)*(1.-smoothstep(13.1,13.4,vWP.x));
+              float diode=.55+.45*cos((13.2-vWP.x-.21)*7.57);
+              float live=step(2.5,uAtrium.w)*(1.-.88*step(3.5,uAtrium.w));
+              outgoingLight+=amber*route*live*exp(-path*5.2)*(.05+.23*diode)*(.33+wetK);
+            }
             vec3 tr=atriumTrace(vWP);
             outgoingLight*=mix(.59,1.,tr.r);
             outgoingLight*=1.-.48*stoneRelief;

@@ -40,7 +40,7 @@ const PANO = /* glsl */`uniform sampler2D uPA, uPB, uCA, uCB; uniform float uPM,
 export function makeSky(S, { mapW = 2048 } = {}) {
   const far = new THREE.Group(); far.name = 'far'; const black = new THREE.DataTexture(new Uint8Array(4), 1, 1); black.needsUpdate = true;
   const u = {
-    uStormCloud:{value:0}, uNoise: { value: S.noise }, uTime: { value: 0 }, uSky: { value: null }, uAur: { value: null }, uSea: { value: S.sea }, uShore: { value: null }, uSun: { value: new THREE.Vector3(1, 0.1, 0) },
+    uBlackout:{value:0}, uStormCloud:{value:0}, uNoise: { value: S.noise }, uTime: { value: 0 }, uSky: { value: null }, uAur: { value: null }, uSea: { value: S.sea }, uShore: { value: null }, uSun: { value: new THREE.Vector3(1, 0.1, 0) },
     zen: { value: C(0) }, mid: { value: C(0) }, hor: { value: C(0) }, lit: { value: C(0) }, dark: { value: C(0) }, sunC: { value: C(0) }, haze: { value: C(0) },
     aur: { value: 0 }, stars: { value: 0 }, uRuin: { value: 0 }, uFire: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uPA: { value: black }, uPB: { value: black }, uCA: { value: black }, uCB: { value: black }, uPM: { value: 0 }, uPG: { value: 1 },
     uPow: { value: new Float32Array(SECTORS).fill(1) },
@@ -81,7 +81,7 @@ export function makeSky(S, { mapW = 2048 } = {}) {
   // ---- dome
   const dome = add(new THREE.Mesh(new THREE.SphereGeometry(20000, 48, 32), new THREE.ShaderMaterial({
     side: THREE.BackSide, uniforms: u, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec3 vD; uniform sampler2D uAur, uNoise; uniform float uFlash, stars, aur; uniform float uStormCloud; uniform vec3 uSun, sunC, hor; ${SKYMAP} ${PANO}
+    fragmentShader: `varying vec3 vD; uniform sampler2D uAur, uNoise; uniform float uFlash, stars, aur; uniform float uStormCloud,uBlackout; uniform vec3 uSun, sunC, hor; ${SKYMAP} ${PANO}
       void main(){ vec3 d = normalize(vD); vec4 p = pano(d); vec3 c = p.rgb; float open = 1. - p.a;
         // Low marine stratus under the original moving sky. Wind shear separates
         // the ragged near clouds from the high, backlit edge of the storm.
@@ -97,6 +97,22 @@ export function makeSky(S, { mapW = 2048 } = {}) {
           vec3 front=mix(vec3(.006,.011,.021),vec3(.113,.14,.164),pow(holes,1.7));
           front+=vec3(.065,.081,.094)*seaLight;
           c=mix(c,front,uStormCloud*.93);
+          if(uBlackout>.5){
+            // A bright opening in the cloud deck above the drowned city.
+            // Sample the same moving weather field for lit and occluded edges.
+            vec3 moon=normalize(vec3(.977,.18,-.171));
+            vec2 arc=vec2(atan(d.z,d.x)+.173,d.y-.179);
+            float fall=length(arc*vec2(.65,1.37));
+            float torn=w+.13*(a1.b-.5)+.086*(a2.r-.5);
+            float cover=smoothstep(.35,.60,torn);
+            float rim=exp(-abs(torn-.473)*28.);
+            float gap=exp(-fall*4.55)*(.075+.92*cover+.20*rim);
+            vec3 air=vec3(.019,.046,.069)*exp(-abs(d.y)*12.);
+            vec3 blue=vec3(.35,.575,.79);
+            float radius=length(d-moon);
+            c=c*vec3(.52,.75,.93)+blue*(gap*.71+exp(-radius*29.)*.43)+air;
+            c+=vec3(1.43,1.62,1.7)*(1.-smoothstep(.012,.014,radius))*(.36+.64*cover);
+          }
         } else if(aur<.02 && stars<.02 && uSun.y>.045){
           float beam=length(uSun-d);
           c=pow(max(c,vec3(.0001)),vec3(1.25))*vec3(.92,.8,.785);

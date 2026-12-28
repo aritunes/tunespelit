@@ -60,18 +60,19 @@ const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
 // Shape the hand torch in the spot shader without an extra texture unit.
 // The gallery fittings use different cone angles and keep their soft falloff.
-const lampAngle=.494;
+const lampAngle=.455;
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(
   'return smoothstep( coneCosine, penumbraCosine, angleCosine );',
   `float edge=smoothstep(coneCosine,penumbraCosine,angleCosine);
    if(abs(coneCosine-${Math.cos(lampAngle).toFixed(7)})<.00001){
      float r=sqrt(max(0.,(1.-angleCosine)/(1.-coneCosine)));
-     float hot=1.-smoothstep(.19,.57,r);
+     float hot=exp(-5.4*r*r);
+     float corona=exp(-148.*(r-.49)*(r-.49));
      float rim=exp(-1100.*(r-.76)*(r-.76));
-     return edge*(.204+.81*hot+.066*rim);
+     return edge*(.092+.90*hot+.047*rim+.053*corona);
    }
    return edge;`);
-const lamp = new THREE.SpotLight(0xffedcd, 0, 26, lampAngle, .43, 1.22); lamp.position.set(0.18, -0.16, 0.1); lamp.target.position.set(0, 0, -5.8); camera.add(lamp, lamp.target); if (opts.quality !== 'low') { lamp.castShadow = true; lamp.shadow.mapSize.setScalar(opts.quality === 'max' ? 2048 : 1024); lamp.shadow.camera.near = 0.12; lamp.shadow.camera.far = 24; lamp.shadow.bias = -0.0012; lamp.shadow.normalBias = 0.02; lamp.shadow.radius = 4; lamp.shadow.intensity = 0.93; } sun.shadow.autoUpdate = lamp.shadow.autoUpdate = false; sun.shadow.needsUpdate = lamp.shadow.needsUpdate = true; const hand = makeHand(S); camera.add(hand.g); let lampWant = null, lampK = 0, handK = 0, boltK = 0, lampN = 1;
+const lamp = new THREE.SpotLight(0xffedda, 0, 26, lampAngle, .43, 1.22); lamp.position.set(0.18, -0.16, 0.1); lamp.target.position.set(0, 0, -5.8); camera.add(lamp, lamp.target); if (opts.quality !== 'low') { lamp.castShadow = true; lamp.shadow.mapSize.setScalar(opts.quality === 'max' ? 2048 : 1024); lamp.shadow.camera.near = 0.12; lamp.shadow.camera.far = 24; lamp.shadow.bias = -0.0012; lamp.shadow.normalBias = 0.02; lamp.shadow.radius = 4; lamp.shadow.intensity = 0.93; } sun.shadow.autoUpdate = lamp.shadow.autoUpdate = false; sun.shadow.needsUpdate = lamp.shadow.needsUpdate = true; const hand = makeHand(S); camera.add(hand.g); let lampWant = null, lampK = 0, handK = 0, boltK = 0, lampN = 1;
 const pool = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 2); l.userData = { e: null, k: 0 }; scene.add(l); return l; });
 function lightPool(dt, zone) {
   const cp = camera.position, vis = g => W.groups[g].visible, L = [];
@@ -90,7 +91,7 @@ const skyIn = new THREE.Color(), sunIn = new THREE.Color();
 function lightSheets() {
   const era = G.state.era, t = sheets[era], L = shared.uLit.value; shared.uLMOn.value = fits ? 1 : 0; shared.uLMA.value = t[0]; shared.uLMB.value = t[1];
   skyIn.copy(mood.sky).multiplyScalar(mood.hemiI * (era === 2280 ? 3.9 + 2.2 * (1 - mood.rain) : 2.1) + sky.u.uFlash.value * 2.2); sunIn.copy(mood.key).multiplyScalar(mood.keyI * 1.0);
-  if(blackout.on){ skyIn.multiplyScalar(.16); sunIn.multiplyScalar(.17); }
+  if(blackout.on){ skyIn.multiplyScalar(.41); sunIn.multiplyScalar(.42); }
   for (let z = 0; z < 6; z++) { L[z * 6].copy(skyIn); L[z * 6 + 1].copy(sunIn); for (let k = 0; k < 4; k++) { const c = LAMPS[era][z][k], q = c && W.circuits[c], o = q ? q.out ?? q.level : 0; if (o) L[z * 6 + 2 + k].setRGB(...TINT[c]).multiplyScalar(o); else L[z * 6 + 2 + k].setRGB(0, 0, 0); } }
 }
 
@@ -111,7 +112,10 @@ function renderMirror() {
   // reflect the camera in y = 0, then flip the image so the floor can read it by screen position
   mCam.position.set(camera.position.x, -camera.position.y, camera.position.z); mCam.rotation.order = 'YXZ'; mCam.rotation.set(-camera.rotation.x, camera.rotation.y, -camera.rotation.z); mCam.updateMatrixWorld(); mCam.projectionMatrix.copy(camera.projectionMatrix); mCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
   const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.0).applyMatrix4(mCam.matrixWorldInverse), c = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), e = mCam.projectionMatrix.elements, q = new THREE.Vector4((Math.sign(c.x) + e[8]) / e[0], (Math.sign(c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); c.multiplyScalar(2 / c.dot(q)); e[2] = c.x; e[6] = c.y; e[10] = c.z + 1 - 0.003; e[14] = c.w;
-  const fl = W.mats['atrium/floor'], vis = []; for (const g of ['B1', 'B2', 'stairA', 'stairB', 'lift']) { vis.push([W.groups[g], W.groups[g].visible]); W.groups[g].visible = false; } for (const o of [W.dust, hand.g, ...W.blades]) { vis.push([o, o.visible]); o.visible = false; } const ld = lamp.intensity; lamp.intensity = 0;
+  const fl = W.mats['atrium/floor'], vis = []; for (const g of ['B1', 'B2', 'stairA', 'stairB', 'lift']) { vis.push([W.groups[g], W.groups[g].visible]); W.groups[g].visible = false; } for (const o of [W.dust, hand.g, ...W.blades]) { vis.push([o, o.visible]); o.visible = false; } const ld = lamp.intensity;
+  // Keep the handheld light in the reflected view. The camera, torch and
+  // occluders stay in world space, only the observer is mirrored.
+  if(!blackout.on)lamp.intensity=0;
   shared.uAOOn.value = 0; renderer.setRenderTarget(mirrorRT); renderer.clear(); wallsFirst(mCam); const ac = renderer.autoClear; renderer.autoClear = false; shared.uCheap.value = 1; renderer.render(scene, mCam); shared.uCheap.value = 0; renderer.autoClear = ac; renderer.setRenderTarget(null); for (const [g, v] of vis) g.visible = v; lamp.intensity = ld; shared.uMirror.value = mirrorRT.texture; shared.uMirrorOn.value = 1;
 }
 
@@ -122,7 +126,7 @@ const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset
 function wallsFirst(cam) { const bg = scene.background, fog = scene.fog; scene.overrideMaterial = depthOnly; scene.background = null; scene.fog = null; cam.layers.set(1); const a = renderer.autoClear; renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = a; scene.overrideMaterial = null; scene.background = bg; scene.fog = fog; cam.layers.set(0); }
 const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthTexture: shade ? new THREE.DepthTexture(8,8,THREE.UnsignedIntType) : null, samples: opts.quality === "low" ? 0 : +(Q.get("aa") || 4) })); const view = new RenderPass(scene, camera); comp.addPass(view); const weather = shade ? makeAtmosphere(scene, shared, sun, camera, opts, W) : null; if(weather) comp.addPass(weather.shader); const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.20, 0.55, 1.15); bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('65504.0', '8.0').replace('float alpha = smoothstep(', 'vec2 eg = min( vUv, 1.0 - vUv ); float alpha = smoothstep( 0.0, 0.12, min( eg.x, eg.y ) ) * smoothstep('); /* one hot pixel may not light the room, and a glow fades before its source leaves the picture */ if (opts.quality !== 'low') comp.addPass(bloom); comp.addPass(new OutputPass());
 view.clear = false; { const was = view.render; view.render = function (r, w, rd, ...z) { r.setRenderTarget(rd); r.clear(); wallsFirst(camera); was.call(this, r, w, rd, ...z); }; }
-const grade = new ShaderPass({ uniforms: { hall:{value:0}, tDiffuse: { value: null }, t: { value: 0 }, era: { value: 0 }, asp: { value: 1 }, sun: { value: new THREE.Vector3() }, sunC: { value: new THREE.Color() } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D tDiffuse; uniform float t, era, asp, hall; uniform vec3 sun, sunC; varying vec2 vUv; void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
+const grade = new ShaderPass({ uniforms: { hall:{value:0}, night:{value:0}, tDiffuse: { value: null }, t: { value: 0 }, era: { value: 0 }, asp: { value: 1 }, sun: { value: new THREE.Vector3() }, sunC: { value: new THREE.Color() } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D tDiffuse; uniform float t, era, asp, hall, night; uniform vec3 sun, sunC; varying vec2 vUv; void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
   if (sun.z > .004) { vec2 st = (sun.xy - vUv) / 22. * .82, p = vUv + st * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); float g = 0., w = 1.; for (int i = 0; i < 22; i++) { vec2 e = smoothstep(vec2(-.02), vec2(.06), p) * smoothstep(vec2(1.02), vec2(.94), p); vec3 q = texture2D(tDiffuse, clamp(p, 0., 1.)).rgb; g += smoothstep(.62, .98, dot(q, vec3(.35, .45, .2))) * w * e.x * e.y; w *= .955; p += st; }
     c += (1. - c) * sunC * g / 14. * sun.z; } vec2 q = (vUv - .5) * vec2(min(asp, 1.7) / 1.7, 1.); float l = dot(c, vec3(.3, .59, .11));
   c = mix(vec3(l), c, mix(.94, .96, era));
@@ -136,9 +140,20 @@ const grade = new ShaderPass({ uniforms: { hall:{value:0}, tDiffuse: { value: nu
   c *= mix(vec3(1.05,.99,.93),vec3(1.,1.,.992),era);
   vec3 prior=clamp((baseColour-.34)*1.09+.34+mix(vec3(.013,.023,.032),vec3(.007,.017,.024),era),0.,1.);
   prior=mix(prior,vec3(dot(prior,vec3(.25,.65,.1))),.06)*mix(vec3(1.02,1.,.965),vec3(.92,1.01,1.04),era);
-  c=mix(prior,c,hall); gl_FragColor = vec4(c, 1.); }` }); comp.addPass(grade);
+  c=mix(prior,c,hall);
+  if(night>.5){
+    // Retain blue shadow detail below the old black clip. Warm surfaces
+    // such as the work light roll into neutral glass highlights.
+    float lum=dot(baseColour,vec3(.2126,.7152,.0722));
+    vec3 split=mix(vec3(.86,1.015,1.14),vec3(1.06,1.012,.956),smoothstep(.16,.68,lum));
+    c=baseColour*split;
+    c+=vec3(.014,.028,.043)*exp(-7.*lum);
+    c+=vec3(.025,.037,.046)*smoothstep(.01,.14,lum)*(1.-smoothstep(.14,.66,lum));
+    c=mix(vec3(dot(c,vec3(.25,.65,.1))),c,1.045);
+  }
+  gl_FragColor = vec4(c, 1.); }` }); comp.addPass(grade);
 let W0 = 0, H0 = 0, res = 1, effectsScale=1; function resize(force) { const w = innerWidth, h = innerHeight; if (!force && w === W0 && h === H0) return; W0 = w; H0 = h; const dpr=Math.min(devicePixelRatio||1,Math.max(1,Math.sqrt((opts.quality==='max'?3686400:2073600)/(w*h))));
-  const pr = Math.min(dpr, opts.quality === 'low' ? (matchMedia('(pointer: coarse)').matches ? 1.6 : 1) : opts.quality === 'max' ? 2 : 1.75) * (opts.quality === 'low' ? 0.75 : 1) * res; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); comp.setPixelRatio(pr); comp.setSize(w, h); const scale = (opts.quality === 'max' ? .68 : .5)*effectsScale;
+  const pr = Math.min(dpr, opts.quality === 'low' ? (matchMedia('(pointer: coarse)').matches ? 1.6 : 1) : opts.quality === 'max' ? 2 : 1.75) * (opts.quality === 'low' ? 0.75 : 1) * res; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); comp.setPixelRatio(pr); comp.setSize(w, h); const scale = (opts.quality === 'max' ? .81 : .54)*effectsScale;
   weather?.setScale(effectsScale); mirrorRT.setSize(Math.ceil(w * pr * scale), Math.ceil(h * pr * scale)); renderer.getDrawingBufferSize(shared.uRes.value); shade?.setSize(shared.uRes.value.x, shared.uRes.value.y); grade.uniforms.asp.value = w / h; camera.aspect = w / h; camera.updateProjectionMatrix(); }
 
 // ---------------------------------------------------------------- game
@@ -241,15 +256,15 @@ function ambience(dt) {
       t.h*=.32+.68*daylight;t.env*=.35+.65*daylight;t.e*=.68+.32*daylight;
     }
     if(blackout.on){
-      t.h*=.21;t.env*=.19;t.e=zone==='atrium'?.77:.66;t.ray=0;
-      t.hz=.001;t.s=.14;
+      t.h*=.39;t.env*=.52;t.e=zone==='atrium'?.965:.71;t.ray=0;
+      t.hz=.0032;t.s=.44;
     }
   }
   if (dt >= 1) amb = t; else for (const q in t) amb[q] += (t[q] - amb[q]) * k; hemi.intensity = mood.hemiI * amb.h + sky.u.uFlash.value * 0.8; hemi.color.copy(mood.sky).lerp(sh && G.state.ship.battery !== 'printer' ? AMBERC : ROOMC, amb.n); hemi.groundColor.copy(mood.gnd).lerp(ROOMG, amb.n); sun.intensity = up ? mood.keyI*amb.s : 0; scene.environmentIntensity = amb.env * 0.8; renderer.toneMappingExposure = mood.exp * amb.e; scene.fog.density = amb.f; shared.uFogN.value = up && !sh && !riding() ? 0 : 1; fogC.copy(mood.haze); if (!up) fogC.lerp(era === 2060 ? WARM : DARK, zone === 'daylight' ? 0.4 : 1); if (dt >= 1) scene.fog.color.copy(fogC); else scene.fog.color.lerp(fogC, k);
   const day = Math.min(1, 0.15 + mood.elev / 10) * (1 - storm * 0.7); W.circuits.day.target = day; W.dayEmit.c.copy(mood.key).lerp(mood.sky, 0.4); W.dayEmit2.c.copy(W.dayEmit.c); for (const l of pool) if (l.userData.e === W.dayEmit || l.userData.e === W.dayEmit2) l.color.copy(l.userData.e.c);
   const auto = era === 2280 && (!up || ((inside || zone === 'atrium') && mood.rain > 0.55 && !G.state.firstLight) || ['archive', 'inspection', 'staff', 'stairA', 'reception'].includes(zone)) && zone !== 'daylight' && !(zone === 'core' && G.state.firstLight), want = lampWant ?? auto; lampK += ((want ? 1 : 0) - lampK) * Math.min(1, dt * 7); { const e = [player.x, player.y, player.eye], far = 5, ray = (a, b) => { const y = player.yaw + a, p = player.pitch + b, q = Math.cos(p); return solids.cast(e, [e[0] + Math.cos(y) * q * far, e[1] + Math.sin(y) * q * far, e[2] + Math.sin(p) * far]); }, t = lampK > 0.01 ? Math.min(ray(0, 0), ray(0.24, 0), ray(-0.24, 0), ray(0, -0.24), ray(0, 0.2)) : 1; lampN += (Math.max(0.16, Math.min(1, (t * far / 3.4) ** 1.3)) - lampN) * Math.min(1, dt * 5); } { const c = Math.cos(player.pitch), e = [player.x, player.y, player.eye], far = 24, d = solids.cast(e, [e[0] + Math.cos(player.yaw) * c * far, e[1] + Math.sin(player.yaw) * c * far, e[2] + Math.sin(player.pitch) * far]) * far, use = era === 2280 && !sh && !riding() && !story.scene && !story.fly && !cut && !locked && !W.hideHand && W.dyn.panel.parent !== camera && playing;
-    handK += ((use && want ? 1 : 0) - handK) * Math.min(1, dt * 6); hand.tick(dt, handK, { yaw: player.yaw, pitch: player.pitch, walked: feel.phase / 2.15, k: opts.bob ? Math.min(1, player.speed / 3.5) * 0.022 : 0, aspect: camera.aspect, dist: d >= far - 0.01 ? 99 : d }); hand.fill.copy(hemi.color).multiplyScalar(0.25 + hemi.intensity * 0.55).addScalar(1.15 * lampK * (1.25 - lampN * 0.8)); { const e = [player.x, player.y, player.eye], sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), r = solids.cast(e, [e[0] + sy * 0.7, e[1] - cy * 0.7, e[2] - 0.25]) * 0.74, k = Math.max(0, Math.min(1, (r - 0.16) / 0.40)); lampOut += (k - lampOut) * Math.min(1, dt * 9); lamp.position.set(0.10 + 0.30 * lampOut, -0.12 - 0.16 * lampOut, 0.02); /* held out to the right, as far as the wall allows: that distance is what lets you see the shadows it throws */ } }
-  lamp.intensity = lampK * (blackout.on ? 82 : zone === 'core' ? 29 : zone === 'receiving' ? 34 : 54) * lampN; // a hand comes up in front of the beam: no glare off near things
+    handK += ((use && want ? 1 : 0) - handK) * Math.min(1, dt * 6); hand.tick(dt, handK, { yaw: player.yaw, pitch: player.pitch, walked: feel.phase / 2.15, k: opts.bob ? Math.min(1, player.speed / 3.5) * 0.022 : 0, aspect: camera.aspect, phase:blackout.phase, progress:blackout.on?blackout.result.progress:0, dist: blackout.on && blackout.phase<4 ? Math.hypot(blackout.target[0]-player.x,blackout.target[1]-player.y,blackout.target[2]-player.eye) : d >= far - 0.01 ? 99 : d }); hand.fill.copy(hemi.color).multiplyScalar(0.25 + hemi.intensity * 0.55).addScalar((blackout.on?1.85:1.15)*lampK*(1.25-lampN*.8)); { const e = [player.x, player.y, player.eye], sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), r = solids.cast(e, [e[0] + sy * 0.7, e[1] - cy * 0.7, e[2] - 0.25]) * 0.74, k = Math.max(0, Math.min(1, (r - 0.16) / 0.40)); lampOut += (k - lampOut) * Math.min(1, dt * 9); lamp.position.set(0.10 + 0.30 * lampOut, -0.12 - 0.16 * lampOut, 0.02); /* held out to the right, as far as the wall allows: that distance is what lets you see the shadows it throws */ } }
+  lamp.intensity = lampK * (blackout.on ? 67 : zone === 'core' ? 29 : zone === 'receiving' ? 34 : 54) * lampN; // a hand comes up in front of the beam: no glare off near things
   if (audio.ready && (sh || riding())) { for (const k of ['wind', 'sea', 'rock', 'rain']) audio.bed(k, 0); } else if (audio.ready) { const out = zone === 'terrace' || zone === 'ledge' || zone === 'yard' || CO.isCoast(zone), rock = !up; audio.bed('wind', out ? 0.5 : up && era === 2280 ? 0.26 : zone === 'daylight' ? 0.25 : up ? 0.05 : 0); audio.bed('sea', out ? 0.3 : zone === 'atrium' && era === 2280 ? 0.14 : zone === 'daylight' ? 0.22 : 0.02); audio.bed('rain', mood.rain * (out ? 0.55 : zone === 'atrium' ? 0.45 : up ? 0.12 : 0)); audio.bed('rock', rock ? 0.3 : 0); if (era === 2060 || !up) audio.bed('machine', era === 2060 && (zone === 'workshop' || zone === 'core' || zone === 'receiving') && W.circuits.tech.target > 0.5 ? 0.35 : 0); if (era === 2280 && (rock || zone === 'atrium' || inside) && Math.random() < dt * 0.4) audio.play('drip');
     if (era === 2280 && up && Math.random() < dt * (out ? 0.25 : 0.16)) audio.play('bird'); if (up && mood.aur < 0.15 && Math.random() < dt * (out ? 0.12 : 0.012)) audio.play('gull'); if (rock && Math.random() < dt * 0.03) audio.play('creak'); if (up && mood.aur > 0.6 && Math.random() < dt * 0.14) audio.play('far'); }
 }
@@ -297,13 +312,15 @@ function draw(dt) {
   const f = (G.state===stormRun && opts.fov===70?52:opts.fov) * (camera.aspect < 1 ? 1.12 : 1) * (1 - zoomK * 0.68) + (story.scene || locked || story.fly ? 0 : feel.fov * (1 - zoomK)); if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();
   if (orbit()) { const a = W.V(...SH.P(11, 11, 1)); if (sun.target.position.distanceTo(a) > 0.5) { sun.target.position.copy(a); sun.position.copy(a).addScaledVector(keyDir, 80); sun.target.updateMatrixWorld(); shadowDirty = true; shadowT = 0; } W.space.dome.position.copy(camera.position); } else { const c = CO.south(player) && player.y < -12, a = c ? W.V(player.x, player.y + 4, player.z) : W.V(4, 9, 1); if (sun.target.position.distanceTo(a) > (c ? 9 : 0.5)) { sun.target.position.copy(a); sun.position.copy(a).addScaledVector(keyDir, 80); sun.target.updateMatrixWorld(); shadowDirty = true; shadowT = 0; } }   // the shadow map follows you down the coast
   W.nearby({ x: camera.position.x, y: -camera.position.z, z: camera.position.y });
+  sky.u.uBlackout.value=+(blackout.on && G.state.era===2280);
   sky.follow(camera); if (sky.far.visible) sky.update(renderer, time); if (G.envDirty) { G.envDirty = false; bakeEnv(); }
   if (shadowDirty && (W.groups.L1.visible || W.groups.ship.visible)) { shadowT -= 1; if (shadowT <= 0 || moodT >= 1) { renderer.shadowMap.needsUpdate = sun.shadow.needsUpdate = true; shadowDirty = moodT < 1; shadowT = 6; } }
   if (lamp.castShadow && lamp.intensity > 0.05) renderer.shadowMap.needsUpdate = lamp.shadow.needsUpdate = true;
   grade.uniforms.hall.value=zone==='atrium'?1:0;
+  grade.uniforms.night.value=+blackout.on;
   updateFloor(dt);
   shared.uAtrium.value.set(G.state.era===2060 ? Math.min(1,mood.keyI/3.25)*Math.max(0,1-mood.rain):0,
-    G.state.era===2280 && G.state.atriumLit ? W.circuits.lamp.out : 0, storedWater,0);
+    G.state.era===2280 && G.state.atriumLit ? W.circuits.lamp.out : 0, storedWater,blackout.phase);
   lightSheets(); renderer.info.reset(); renderMirror(); if (shade) shade.render(camera); grade.uniforms.t.value = time; air(); grade.uniforms.era.value = G.state.era === 2280 ? 1 : 0; weather?.update(zone,G.state,mood,keyDir,lampK,comp.readBuffer.depthTexture,dt,fan,blackout.on,lamp); comp.render(dt);
 }
 let shadowT = 0, lampOut = 1; const sv = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -373,7 +390,7 @@ function showAtrium(future,dark=false) {
   }
   stormRun=s; fan=true;
   begin(s,{x:11.7,y:5.1,z:0,yaw:.522});
-  player.pitch=dark?-.085:.024;
+  player.pitch=dark?-.036:.024;
   setMood(future?'squall2280':'arrive'); bakeEnv(); lampWant=false;
   if(dark){
     ambience(1);
