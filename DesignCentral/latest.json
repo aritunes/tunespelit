@@ -1,0 +1,17 @@
+{
+  "id": "DC-001",
+  "title": "First Light continuity audit",
+  "stage": "design",
+  "browser": "Citadel",
+  "preserve": "HopeTest Blackout",
+  "native": "native on godot",
+  "intent": "Make the result of the Founder’s gate choice readable when the player returns, while preserving both playable routes.",
+  "scope": "Audit existing behavior before adding content. Record missing native interactions. No save schema changes.",
+  "checks": [
+    "Play both open and closed gate routes in the browser. Reload during repair and verify the same outcome.",
+    "Compare the same view in 2060 and 2280. Show dry versus exposed conditions through wear, debris and water marks without moving landmarks.",
+    "Verify both routes restore the 5 W local light. Check direct and orbital returns separately.",
+    "Record browser build and merged implementation SHA, then replay on Godot. Report any missing route explicitly.",
+    "Retest Blackout separately. Record resolution, hardware, frame times and paired screenshots."
+  ]
+}
