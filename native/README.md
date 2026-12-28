@@ -1,3 +1,20 @@
-# HOPE experimental atrium
+# HopeTest v0.12 · The Last Light
 
-Open project.godot in Godot 4.8. Play.cmd expects a portable Godot 4.8 directory two levels above native. Use WASD and mouse, T to compare years, M for resources. In 2280 approach the cyan console and aim at its face. Hold E to restore power. This visual study covers the atrium and optional repair only. Run godot --headless --script res://test.gd for state checks.
+Open project.godot in Godot 4.8 with Forward+ and keep ../HopeTest/src/assets next to native. On Ari's PC, Play.cmd uses the portable engine two levels above native.
+
+This experiment covers the Welcome Atrium. The browser build on this branch retains the whole campaign. Controls and physics differ between engines.
+
+- Use WASD, Shift and the mouse. T changes eras. M opens the wrist display.
+- In 2280, face the lit console at the west wall and hold E to restore power. Face the service cart to take or release it with E.
+- J toggles the draft, K toggles extraction after power returns, V toggles volumetric fog and Q adjusts quality. In the browser storm shortcut, J operates the terrace door.
+- Run `godot --headless --script res://test.gd` from native for cart, ripple, year and repair checks.
+
+## Keeping the builds together
+
+When both worktrees are present, the native game checks the adjacent browser scripts and HTML every 20 seconds and logs differences in Godot Output. It stops with the game.
+
+Run `node tools/check-browser.cjs --watch` from this checkout to compare the active browser files with the reviewed Git tree. Add `--remote` to check origin/main every five minutes. Stop with Ctrl+C. A separate clone can use `--root=path/to/browser/checkout`. This read-only comparison lists systems to inspect. Review the flagged changes in both games before updating tools/reviewed-tree.txt with the reviewed main tree ID.
+
+To update the static room, install the browser dependencies with npm ci in HopeTest. From the repository root run `electron tools/export-atrium.cjs` with Electron installed. This writes the two-era compressed glTF to native/atrium.bin. Native lights, water, sky, plants and cart are separate.
+
+Run `godot --rendering-driver vulkan --script res://trace_floor.gd` from native on a Vulkan ray-tracing GPU to rebuild both 800 × 448 shadow maps. Static contact shading, sun visibility and lamp visibility occupy the red, green and blue channels. The browser packs them into unused lightmap alpha. The native shader samples them directly. Copy any changed maps back to the main source and rebuild the browser game before release. Both games use the saved results during play.

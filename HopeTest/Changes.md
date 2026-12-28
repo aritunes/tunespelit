@@ -1,5 +1,9 @@
 # HopeTest · AriTunes edition
 
+## AriTunes v0.12 · The Last Light
+
+The Welcome Atrium has long sunset shadows, a storm skyline, creeping vines, cracked glass and weathered stone. In 2280, water reacts to footsteps, cart wheels and drips. The door and fan steer the mist. Secondary reflection and fog detail can scale down to keep the picture responsive. Try the storm shortcut and press T to compare years, J to change the door and K to toggle extraction in 2280. The v0.11 preview remains playable with its original save.
+
 ## AriTunes v0.11 preview
 
 The Welcome Atrium has depth-aware mist, sunlight through the glazing and warm light from the repaired desk lamp. Gusts bend rain and move puddle reflections. Wet footsteps and landings create short-lived ripples. The storm shortcut starts after the repair and does not save. The regular campaign still starts in 2060. Stable v0.10 and its saves remain available separately.

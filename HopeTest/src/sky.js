@@ -40,7 +40,7 @@ const PANO = /* glsl */`uniform sampler2D uPA, uPB, uCA, uCB; uniform float uPM,
 export function makeSky(S, { mapW = 2048 } = {}) {
   const far = new THREE.Group(); far.name = 'far'; const black = new THREE.DataTexture(new Uint8Array(4), 1, 1); black.needsUpdate = true;
   const u = {
-    uNoise: { value: S.noise }, uTime: { value: 0 }, uSky: { value: null }, uAur: { value: null }, uSea: { value: S.sea }, uShore: { value: null }, uSun: { value: new THREE.Vector3(1, 0.1, 0) },
+    uStormCloud:{value:0}, uNoise: { value: S.noise }, uTime: { value: 0 }, uSky: { value: null }, uAur: { value: null }, uSea: { value: S.sea }, uShore: { value: null }, uSun: { value: new THREE.Vector3(1, 0.1, 0) },
     zen: { value: C(0) }, mid: { value: C(0) }, hor: { value: C(0) }, lit: { value: C(0) }, dark: { value: C(0) }, sunC: { value: C(0) }, haze: { value: C(0) },
     aur: { value: 0 }, stars: { value: 0 }, uRuin: { value: 0 }, uFire: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 }, uPA: { value: black }, uPB: { value: black }, uCA: { value: black }, uCB: { value: black }, uPM: { value: 0 }, uPG: { value: 1 },
     uPow: { value: new Float32Array(SECTORS).fill(1) },
@@ -81,8 +81,28 @@ export function makeSky(S, { mapW = 2048 } = {}) {
   // ---- dome
   const dome = add(new THREE.Mesh(new THREE.SphereGeometry(20000, 48, 32), new THREE.ShaderMaterial({
     side: THREE.BackSide, uniforms: u, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec3 vD; uniform sampler2D uAur, uNoise; uniform float uFlash, stars, aur; uniform vec3 uSun, sunC, hor; ${SKYMAP} ${PANO}
+    fragmentShader: `varying vec3 vD; uniform sampler2D uAur, uNoise; uniform float uFlash, stars, aur; uniform float uStormCloud; uniform vec3 uSun, sunC, hor; ${SKYMAP} ${PANO}
       void main(){ vec3 d = normalize(vD); vec4 p = pano(d); vec3 c = p.rgb; float open = 1. - p.a;
+        // Low marine stratus under the original moving sky. Wind shear separates
+        // the ragged near clouds from the high, backlit edge of the storm.
+        if (uStormCloud>.01) {
+          vec2 uv=vec2(atan(d.z,d.x)*.89,d.y*1.52);
+          vec2 wind=vec2(-.008,.001)*uTime;
+          vec3 a0=texture2D(uNoise,uv*.62+wind).rgb;
+          vec3 a1=texture2D(uNoise,uv*1.24+wind*1.26+a0.gb*.149).rgb;
+          vec3 a2=texture2D(uNoise,uv*3.13+wind*1.7+a1.gb*.2).rgb;
+          float w=.42*a0.b+.31*a1.r+.18*a2.g+.09*texture2D(uNoise,uv*7.+wind*2.7).g;
+          float holes=smoothstep(.35,.68,w-.14*d.y);
+          float seaLight=exp(-max(0.,d.y)*7.);
+          vec3 front=mix(vec3(.006,.011,.021),vec3(.113,.14,.164),pow(holes,1.7));
+          front+=vec3(.065,.081,.094)*seaLight;
+          c=mix(c,front,uStormCloud*.93);
+        } else if(aur<.02 && stars<.02 && uSun.y>.045){
+          float beam=length(uSun-d);
+          c=pow(max(c,vec3(.0001)),vec3(1.25))*vec3(.92,.8,.785);
+          c+=vec3(1.,.4,.08)*(.85*exp(-beam*12.)+3.*exp(-beam*68.));
+          c+=sunC*2.2*(1.-smoothstep(.009,.013,beam));
+        }
         if (aur > .01) c += texture2D(uAur, uvFromDir(d)).rgb * (1. - p.a * .82);
         if (stars > .01) { vec3 q = d * 210.; vec3 ip = floor(q); float h = fract(sin(dot(ip, vec3(127.1, 311.7, 74.7))) * 43758.5); vec3 o = fract(q) - .5 - (vec3(h, fract(h * 57.), fract(h * 91.)) - .5) * .5; c += stars * step(.982, h) * smoothstep(.16, .02, length(o)) * (h - .975) * 60. * smoothstep(.05, .4, d.y) * open * open; }
         if (uFlash > .003) { float az = atan(-d.z, d.x), y = d.y, x = az + .30 + (texture2D(uNoise, vec2(y * 2.3, .31)).r - .5) * .22 + (texture2D(uNoise, vec2(y * 11., .77)).g - .5) * .035, fk = az + .30 - (y - .1) * .9 + (texture2D(uNoise, vec2(y * 7., .13)).r - .5) * .09, on = smoothstep(.025, .035, y) * smoothstep(.20, .16, y);
@@ -137,8 +157,9 @@ export function makeSky(S, { mapW = 2048 } = {}) {
         vec3 c = mix(deep, sky, fr);
         // sunlight: every wave that happens to lean the right way
         vec3 h = normalize(uSun - v); vec2 hs = h.xz / max(h.y, .02) - n; float sig = s2 * 1.4 + .0022, g = exp(-dot(hs, hs) / (2. * sig)) / (6.28 * sig); float spark = mix(1., smoothstep(.5, .9, texture2D(uSea, r2 / 2.7 + t * .05).x + (a3.x - .5) * .7) * 3.2, exp(-dist / 900.));
-        c += sunC * g * spark * .010 * (.25 + .75 * fr) / max(.12, cosv + .1) * smoothstep(-.02, .03, uSun.y);
+        c += sunC * g * spark * .029 * (.25 + .75 * fr) / max(.12, cosv + .1) * smoothstep(-.02, .03, uSun.y);
         float foam = smoothstep(.25, .9, a1.z + a2.z * .35) * (.35 + a3.z * 2. + (a3.x - .5)) * wind * exp(-dist / 1300.); c = mix(c, amb * .8 + sunC * .06, clamp(foam, 0., .55));
+        c+=vec3(.12,.157,.18)*smoothstep(.10,.51,foam)*uRuin;
         if (dep < 14.) { float nn = texture2D(uNoise, p * .021 + t * .004).g, nf = texture2D(uNoise, p * .11 - t * .012).b, ph = dep * .22 - t * .055 + nn * 1.6, ln = pow(1. - abs(fract(ph) - .5) * 2., 7.) * smoothstep(9., 1., dep), wash = smoothstep(1.7 + nn * 1.6, .15, dep); float f2 = clamp((ln * 1.1 + wash) * smoothstep(.30, .62, nf * .7 + nn * .45 + wash * .25), 0., 1.); c = mix(c, amb * .95 + sunC * .10, f2 * .82); }
         // the lights of the city, dragged down the water toward you, sector by sector
         float az = atan(-r.z, r.x), s = (az + .27) / .54 * float(${SECTORS});
@@ -162,7 +183,7 @@ export function makeSky(S, { mapW = 2048 } = {}) {
     apply(m) {
       for (const k of ['zen', 'mid', 'hor', 'lit', 'dark', 'sunC', 'haze']) u[k].value.copy(m[k]);
       u.aur.value = m.aur; u.stars.value = m.stars; u.uNight.value = Math.min(1, Math.max(0.05, (7 - m.elev) / 6.2));
-      const e = m.elev * Math.PI / 180; sunDir.set(Math.cos(e) * Math.cos(SUN_AZ), Math.sin(e), -Math.cos(e) * Math.sin(SUN_AZ)); u.uSun.value.copy(sunDir);
+      u.uStormCloud.value=m.rain; const e = m.elev * Math.PI / 180; sunDir.set(Math.cos(e) * Math.cos(SUN_AZ), Math.sin(e), -Math.cos(e) * Math.sin(SUN_AZ)); u.uSun.value.copy(sunDir);
     },
     // which two pictures, and how far between them
     show(a, b, t) { const A = pic(a), B = pic(b); u.uPA.value = A[0]; u.uCA.value = A[1]; u.uPB.value = B[0]; u.uCB.value = B[1]; u.uPM.value = t; const g = n => n === 'orbit' ? 0.05 : 1; u.uPG.value = g(a) * (1 - t) + g(b) * t; },
@@ -217,15 +238,22 @@ function makeCity(u, add) {
     vertexShader: /* glsl */`attribute vec4 aB; attribute vec2 aW; uniform float uRuin, uPow[${SECTORS}]; varying vec4 vB; varying vec2 vW; varying vec3 vN, vD; varying float vP;
       void main(){ vB = aB; vN = normal; vec3 p = position; float z = p.y + 60.; vW = aW;
         float keep = aB.w * aB.z; float jag = (fract(sin(aW.x * 1.7 + aB.y * 57.) * 91.) - .5) * .28 * keep;
-        p.y = -60. + 1.38 * mix(z, min(z, keep + (z > keep ? jag : 0.)), uRuin); vP = uPow[int(aB.x + .5)]; vD = p;
+        p.y = -60. + 1.38 * mix(z, min(z, keep*1.39 + (z > keep ? jag*.96 : 0.)), uRuin); vP = uPow[int(aB.x + .5)]; vD = p;
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
     fragmentShader: /* glsl */`varying vec4 vB; varying vec2 vW; varying vec3 vN, vD; varying float vP; uniform sampler2D uSky, uNoise; uniform float uRuin, uNight, uTime, aur; uniform vec3 uSun, sunC, dark, hor, haze; ${SKYMAP}
       float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
       void main(){
         vec3 d = normalize(vD); vec3 back = texture2D(uSky, uvFromDir(vec3(d.x, .02, d.z))).rgb;
         float side = vN.x < -.5 ? .0 : 1.; vec3 c = mix(dark * .32, dark * .52 + sunC * .10, side * step(0., -vN.z * uSun.z)); 
-        c = mix(c, vec3(.17, .19, .14) * (.5 + dot(hor, vec3(.33))), uRuin * .75);
+        c = mix(c, vec3(.018,.028,.043)*(.72+side*.35), uRuin);
         c = mix(c, back, mix(.24, .26, uRuin) * (1. - aur * .45));
+        if (uRuin>.5) {
+          vec2 cut=floor(vW/vec2(12.,17.));
+          float wreck=hash(cut+vB.xy*17.);
+          c=mix(c,vec3(.024,.037,.048),.57);
+          c+=step(.85,wreck)*vec3(.004,.006,.007);
+          c+=vec3(.022,.026,.03)*exp(-max(0.,vD.y)*.019);
+        }
         if (uRuin < .5 && vN.x < -.5) {
           vec2 cell = vec2(15., 19.); vec2 q = vW / cell, id = floor(q), f = fract(q); float h = hash(id + vB.xy * 71.);
           float on = step(.42 + .3 * vB.y, h); vec2 fw = fwidth(q); float sharp = smoothstep(.62, .22, max(fw.x, fw.y));
@@ -245,7 +273,7 @@ function makeCity(u, add) {
   const shore = add(new THREE.Mesh(sg, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: u,
     vertexShader: `attribute vec2 aS; varying vec2 vS; varying vec3 vD; varying float vP; uniform float uPow[${SECTORS}], uRuin; void main(){ vS = aS; vec3 p = position; p.y += uRuin * aS.y * 1.3; vD = p; vP = uPow[int(clamp(aS.x, 0., ${SECTORS - 1}.))]; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
     fragmentShader: `varying vec2 vS; varying vec3 vD; varying float vP; uniform sampler2D uSky, uNoise; uniform float uRuin, uNight; uniform vec3 dark, hor; ${SKYMAP} void main(){ vec3 d = normalize(vD); vec3 b = texture2D(uSky, uvFromDir(vec3(d.x, .02, d.z))).rgb;
-      vec3 c = mix(dark * .3, vec3(.13, .17, .09) * (.4 + dot(hor, vec3(.4))), uRuin); c = mix(c, b, .33); float l = pow(texture2D(uNoise, vec2(vS.x * .9, .13)).g, 5.) * 20.; c += vec3(1., .6, .28) * l * vP * uNight * (1. - uRuin) * .8; gl_FragColor = vec4(c, 1.); }` })), -968);
+      vec3 c = mix(dark * .3, vec3(.021,.034,.045), uRuin); c = mix(c, b, .33); float l = pow(texture2D(uNoise, vec2(vS.x * .9, .13)).g, 5.) * 20.; c += vec3(1., .6, .28) * l * vP * uNight * (1. - uRuin) * .8; gl_FragColor = vec4(c, 1.); }` })), -968);
 
   // fires and smoke, after the grid has gone
   const plumes = [];

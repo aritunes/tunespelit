@@ -1,3 +1,7 @@
+AriTunes v0.12 · The Last Light
+Open v012/index.html or https://aritunes.github.io/tunespelit/HopeTest/v012/
+Choose Atrium storm to compare eras with T without saving. In 2280 press J for the door and K for the fan. Use Max for the most detailed picture.
+
 AriTunes v0.11 preview
 Open v011/index.html or https://aritunes.github.io/tunespelit/HopeTest/v011/
 Choose Atrium storm for a preview without autosaves. Press V on Full or Max for mist and lamp glow.

@@ -6,7 +6,6 @@ var future := Node3D.new()
 var past := Node3D.new()
 var bright := Node3D.new()
 var sun := DirectionalLight3D.new()
-var sky_mat := ProceduralSkyMaterial.new()
 var year := 2060
 var restored := false
 var eu := 35
@@ -51,102 +50,334 @@ func block(p:Vector3,s:Vector3,m:Material,solid:=false) -> MeshInstance3D:
 	return o
 
 
-func _ready():
-	seed(2060)
-	for n in [future,past,bright,sun,body]: add_child(n)
-	var world:=WorldEnvironment.new()
-	var env:=Environment.new()
+var bay:=ShaderMaterial.new()
+var env:=Environment.new()
+var sky_shader:=ShaderMaterial.new()
+var wet:=ShaderMaterial.new()
+var loaded_textures:={}
+var floor_waves:=PackedVector4Array()
+var elapsed:=0.0
+var step_timer:=0.0
+var stride:=0
+var lamp_mesh: Array[MeshInstance3D]=[]
+var breeze:=true
+var vent:=true
+var fog_patches: Array[FogVolume]=[]
+var rain:=GPUParticles3D.new()
+var lamp:=SpotLight3D.new()
+var reflective:=true
+
+func shader_text(path:String)->Shader:
+	var shader:=Shader.new()
+	shader.code=FileAccess.get_file_as_string("res://"+path)
+	return shader
+
+func texture_from_web(name:String)->Texture2D:
+	if loaded_textures.has(name):return loaded_textures[name]
+	var path:=ProjectSettings.globalize_path("res://").path_join("../HopeTest/src/assets/"+name+".webp").simplify_path()
+	if !FileAccess.file_exists(path):return null
+	var image:=Image.new()
+	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path))!=OK:return null
+	image.generate_mipmaps()
+	var result:=ImageTexture.create_from_image(image)
+	loaded_textures[name]=result
+	return result
+
+func import_browser_atrium():
+	var bytes:=FileAccess.get_file_as_bytes("res://atrium.bin").decompress_dynamic(100000000,FileAccess.COMPRESSION_GZIP)
+	var doc:=GLTFDocument.new()
+	var state:=GLTFState.new()
+	if bytes.is_empty() or doc.append_from_buffer(bytes,"res://",state)!=OK:
+		push_error("Missing or unreadable atrium.bin")
+		return
+	var root=doc.generate_scene(state)
+	add_child(root)
+	var a=root.find_child("Before",true,false)
+	var b=root.find_child("After",true,false)
+	assert(a!=null and b!=null)
+	a.reparent(past)
+	b.reparent(future)
+	wet.shader=shader_text("stone.gdshader")
+	wet.set_shader_parameter("slab",texture_from_web("floor_c"))
+	wet.set_shader_parameter("relief",texture_from_web("floor_n"))
+	for i in 5:floor_waves.append(Vector4(0,0,-10,0))
+	wet.set_shader_parameter("wake",floor_waves)
+	var count:=0
+	for obj in find_children("*","MeshInstance3D",true,false):
+		var item:=obj as MeshInstance3D
+		if !item.mesh or !item.mesh.get_surface_count():continue
+		var m:=item.mesh.surface_get_material(0) as StandardMaterial3D
+		count+=1
+		if item.name.begins_with("floor_"):
+			item.material_override=wet
+			continue
+		if !m:continue
+		if m.resource_name.begins_with("repair"):lamp_mesh.append(item)
+		var base:=String(item.name).get_slice("_",0)
+		if base in ["oak","steel","cloth","concrete"]:
+			if base=="steel":base="metal"
+			m.albedo_texture=texture_from_web(base+"_c")
+			var normal:=texture_from_web(base+"_n")
+			if normal:
+				m.normal_enabled=true
+				m.normal_texture=normal
+				m.normal_scale=.72
+	print("Browser meshes ",count," · circuits ",lamp_mesh.size())
+	assert(count>80)
+
+# Leaf clusters use one instanced draw per plant. Keep the route to the lamp clear.
+func grow(p:Vector3,height:float,parent:Node3D):
+	var bark:=paint("423833")
+	var stem:=CylinderMesh.new()
+	stem.top_radius=.017
+	stem.bottom_radius=.064
+	stem.height=height*.8
+	shape(stem,p+Vector3.UP*height*.4,bark,parent)
+	var group:=MultiMeshInstance3D.new()
+	var bunch:=MultiMesh.new()
+	bunch.transform_format=MultiMesh.TRANSFORM_3D
+	bunch.use_colors=true
+	var leaf:=PlaneMesh.new()
+	leaf.size=Vector2(.095,.185)
+	var green:=paint("9db376")
+	green.cull_mode=BaseMaterial3D.CULL_DISABLED
+	green.vertex_color_use_as_albedo=true
+	leaf.material=green
+	bunch.mesh=leaf
+	bunch.instance_count=1250
+	for k in bunch.instance_count:
+		var theta:=randf()*TAU
+		var r:=randf_range(.04,.77)
+		var dy:=randf_range(-.83,.81)
+		r*=1.-abs(dy*.65)
+		var offset:=Vector3(cos(theta)*r,dy*.4*height,sin(theta)*r)
+		bunch.set_instance_transform(k,Transform3D(Basis.from_euler(Vector3(randf_range(-1.,1.),theta,randf_range(-1.,1.))),offset))
+		bunch.set_instance_color(k,Color(.48,.72,.24)*randf_range(.18,.95))
+	group.multimesh=bunch
+	parent.add_child(group)
+	group.position=p+Vector3.UP*height*.77
+
+func solid_at(p:Vector3,s:Vector3):
+	var fixed:=StaticBody3D.new()
+	var col:=CollisionShape3D.new()
+	var box:=BoxShape3D.new()
+	box.size=s
+	col.shape=box
+	fixed.add_child(col)
+	add_child(fixed)
+	fixed.position=p
+
+func setup_weather():
+	sky_shader.shader=shader_text("bay.gdshader")
 	var sky:=Sky.new()
-	sky.sky_material=sky_mat
+	sky.sky_material=sky_shader
 	env.sky=sky
 	env.background_mode=Environment.BG_SKY
-	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+	env.tonemap_mode=Environment.TONE_MAPPER_ACES
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ssao_enabled=true
+	env.ssao_radius=.72
+	env.ssao_intensity=2.3
+	env.ssil_enabled=true
+	env.ssil_radius=2.1
+	env.ssil_intensity=.81
+	env.volumetric_fog_anisotropy=.29
+	env.volumetric_fog_temporal_reprojection_amount=.72
+	env.ssr_enabled=true
+	env.ssr_max_steps=48
 	env.glow_enabled=true
-	env.glow_intensity=0.65
-	env.fog_enabled=true
-	env.fog_density=0.0016
-	env.fog_light_color=Color("abbac5")
+	env.glow_intensity=.47
+	env.volumetric_fog_enabled=true
+	env.volumetric_fog_length=30.
+	env.volumetric_fog_density=.004
+	env.volumetric_fog_detail_spread=1.5
+	var world:=WorldEnvironment.new()
 	world.environment=env
 	add_child(world)
-	sun.rotation_degrees=Vector3(-9,161,0)
 	sun.shadow_enabled=true
-	var steel:=paint("24323b")
-	var stone:=paint("a49e8c")
-	var wood:=paint("89502f")
-	var warm:=paint("ffbb63",3)
-	var blue:=paint("80e5ee",2)
-	var glass:=paint("80c5df")
-	glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.albedo_color.a=0.1
-	# Local -Z is east, X is south. The bay is beyond the east glass.
-	block(Vector3(0,-0.18,-12.5),Vector3(14,0.3,25),steel,true)
-	for x in 7:
-		for z in 13:
-			block(Vector3(x*2-6, -0.035,-z*2),Vector3(1.982,0.07,1.982),paint(["888680","93918a","838681"].pick_random()))
-	for side in [-1,1]:
-		block(Vector3(side*7,4,-12.5),Vector3(0.18,8,25),stone)
-		for j in 52:
-			block(Vector3(side*6.86,3.8,-j*0.48),Vector3(0.2,7.6,0.32),wood)
-		for j in 5:
-			var p:=Vector3(side*5.9,3.95,-3-j*5)
-			block(p,Vector3(0.5,8.35,0.66),stone,true).rotation.z=side*0.27
-			block(p+Vector3(-side*0.6,3.44,0),Vector3(0.07,0.08,4.8),warm).reparent(bright)
-		for j in 3:
-			var l:=OmniLight3D.new()
-			bright.add_child(l)
-			l.position=Vector3(side*4,4,-4-j*8)
-			l.light_color=Color("ffd19b")
-			l.omni_range=9
-			l.light_energy=3
-	for i in 9:
-		block(Vector3(0,7.9,-i*3),Vector3(14,0.22,0.18),steel)
-	for i in 8:
-		block(Vector3(-7+i*2,4,-25),Vector3(0.1,8,0.16),steel)
-		block(Vector3(-7+i*2,8,-12.5),Vector3(0.08,0.09,25),steel)
-	block(Vector3(0,4,-25),Vector3(14,8,0.04),glass).reparent(past)
-	block(Vector3(0,8.1,-12.5),Vector3(14,0.06,25),glass)
-	block(Vector3(0,4,0),Vector3(14,8,0.2),wood)
-	block(Vector3(0,5,-2),Vector3(14,0.32,4),stone)
-	block(Vector3(0,0.6,-3),Vector3(7,1.2,1.1),wood,true)
-	block(Vector3(0,1.22,-3),Vector3(7.2,0.08,1.2),stone)
-	var logo:=Label3D.new()
-	logo.text="H  O  P  E    /    2060"
-	logo.rotation.y=PI
-	logo.font_size=106
-	logo.position=Vector3(0,3,-0.2)
-	add_child(logo)
-	block(Vector3(0,-60,-290),Vector3(1500,1,1400),paint("32627a"))
-	for j in 80:
-		var h:=randf_range(24,110)
-		var pos:=Vector3(randf_range(-220,220),-60+h/2,-randf_range(180,340))
-		block(pos,Vector3(10,h,12),steel).reparent(past)
-		block(pos+Vector3(0,h/2,0),Vector3(9,0.6,10),warm).reparent(past)
-		if j%9==0:
-			block(pos-Vector3.UP*24,Vector3(10,h,12),steel).reparent(future)
-	for i in 200:
-		var leaf:=SphereMesh.new()
-		var vine:=shape(leaf,Vector3([-1,1].pick_random()*randf_range(4.6,6.7),randf_range(6.7,8),randf_range(-24,-2)),paint(["375545","58724a","869745"].pick_random()),future)
-		vine.scale=Vector3(0.28,randf_range(0.5,3),0.34)
-		vine.rotation.z=randf_range(-0.45,0.45)
-	for i in 45:
-		var moss:=shape(SphereMesh.new(),Vector3(randf_range(-6,6),0,-randf_range(1,24)),paint("526342"),future)
-		moss.scale=Vector3(randf_range(0.4,2),0.08,randf_range(1,4))
-	console=block(Vector3(0,0.79,-13),Vector3(1.3,1.58,0.72),steel,true)
-	block(Vector3(0,1.32,-12.63),Vector3(1,0.34,0.04),blue)
-	var signboard:=Label3D.new()
-	signboard.text="L1   /   LIGHTS"
-	signboard.modulate=Color("122533")
-	signboard.position=Vector3(0,1.32,-12.59)
-	signboard.font_size=31
-	add_child(signboard)
+	sun.directional_shadow_max_distance=45
+	sun.light_angular_distance=.85
+	sun.position=Vector3(26,4.07,-3.6)
+	sun.look_at(Vector3(0,1.3,-7),Vector3.UP)
+	# Gallery heads hang directly above both turntable rails.
+	for i in 3:
+		var spot:=SpotLight3D.new()
+		var cold:=i==2
+		var y:=8.6 if i==0 else 3.9
+		(future if cold else past).add_child(spot)
+		spot.position=Vector3(22.64,7.15,-7.55) if cold else Vector3(20.24,5.30,-y)
+		var aim_at:=Vector3(19.04,.05,-8.4) if cold else Vector3(20.6 if i==0 else 21.2,.43,-y)
+		spot.look_at(aim_at,Vector3.UP)
+		spot.light_color=Color("acdfff" if cold else "ffebc3")
+		spot.spot_angle=14.5 if cold else 19.
+		spot.spot_range=10. if cold else 7.
+		spot.light_energy=24. if cold else 14.
+		spot.light_volumetric_fog_energy=4.2 if cold else 2.8
+		spot.shadow_enabled=true
+		spot.shadow_normal_bias=.018
+	for j in 8:
+		var f:=FogVolume.new()
+		f.size=Vector3(7,1.72,5)
+		f.shape=RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
+		var m:=FogMaterial.new()
+		m.albedo=Color("96afbf")
+		m.edge_fade=2.
+		f.material=m
+		future.add_child(f)
+		fog_patches.append(f)
+	future.add_child(rain)
+	rain.amount=4800
+	rain.lifetime=1.
+	rain.preprocess=1.
+	rain.position=Vector3(15,7.5,-5.7)
+	rain.visibility_aabb=AABB(Vector3(-16,-11,-7),Vector3(31,13,16))
+	var process:=ParticleProcessMaterial.new()
+	process.emission_shape=ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	process.emission_box_extents=Vector3(10,.2,5.1)
+	process.gravity=Vector3(-1,-6,.24)
+	process.direction=Vector3(-.12,-1,.03)
+	process.spread=3
+	process.initial_velocity_min=5.
+	process.initial_velocity_max=6.
+	rain.process_material=process
+	var line:=BoxMesh.new()
+	line.size=Vector3(.003,.095,.003)
+	var drops:=paint("bbd9ed",.18)
+	drops.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	drops.albedo_color.a=.47
+	line.material=drops
+	rain.draw_pass_1=line
+	bright.add_child(lamp)
+	lamp.position=Vector3(17.39,1.73,-10.9)
+	lamp.look_at(Vector3(17.07,1.04,-10.72),Vector3.UP)
+	lamp.spot_range=4.8
+	lamp.spot_angle=47
+	lamp.light_color=Color("ffb556")
+	lamp.light_energy=5.
+	lamp.light_volumetric_fog_energy=5.
+	lamp.shadow_enabled=true
+	for p in [Vector3(17.35,1.37,-10.12),Vector3(2.2,1.68,-7)]:
+		var glow:=OmniLight3D.new()
+		bright.add_child(glow)
+		glow.position=p
+		glow.light_color=Color("ffc483")
+		glow.light_energy=2.
+		glow.omni_range=5.
+
+# A free-rolling service cart in the storm study. Test the next swept
+# position against the same walls and plinths that stop the player.
+var cart:=AnimatableBody3D.new()
+var pushing:=false
+var trail:=PackedVector4Array()
+var wheel_step:=0
+var last_axle:=Vector3.ZERO
+func assemble_cart():
+	future.add_child(cart)
+	cart.sync_to_physics=false
+	cart.position=Vector3(14.9,0,-3.35)
+	cart.rotation.y=-PI/2.
+	last_axle=cart.position
+	var hit:=CollisionShape3D.new()
+	var hull:=BoxShape3D.new()
+	hull.size=Vector3(.78,.93,1.08)
+	hit.shape=hull
+	hit.position.y=.57
+	cart.add_child(hit)
+	var frame:=paint("393e42")
+	var grip:=paint("132128")
+	var bronze:=paint("b77a41")
+	var tray:=paint("556b72")
+	for h in [.22,.73]:
+		var deck:=BoxMesh.new()
+		deck.size=Vector3(.76,.064,1.04)
+		shape(deck,Vector3(0,h,0),tray,cart)
+		for side in [-1,1]:
+			var edge:=BoxMesh.new()
+			edge.size=Vector3(.037,.08,1.04)
+			shape(edge,Vector3(.36*side,h+.052,0),bronze,cart)
+	for x in [-.31,.31]:
+		for z in [-.43,.43]:
+			var wheel:=CylinderMesh.new()
+			wheel.top_radius=.105
+			wheel.bottom_radius=.105
+			wheel.height=.083
+			shape(wheel,Vector3(x,.107,z),grip,cart).rotation.z=PI/2.
+			var leg:=BoxMesh.new()
+			leg.size=Vector3(.045,.6 if z<0. else .92,.045)
+			shape(leg,Vector3(x,.46 if z<0. else .62,z),frame,cart)
+	var handle:=CylinderMesh.new()
+	handle.top_radius=.034
+	handle.bottom_radius=.034
+	handle.height=.72
+	shape(handle,Vector3(0,1.08,.43),grip,cart).rotation.z=PI/2.
+	for j in 4:trail.append(Vector4(0,0,-10,0))
+	wet.set_shader_parameter("tracks",trail)
+
+func release_cart():
+	pushing=false
+	body.remove_collision_exception_with(cart)
+	cart.remove_collision_exception_with(body)
+
+func move_cart(delta:Vector3):
+	var motion:=Vector3(delta.x,0,delta.z)
+	var next:=cart.position+motion
+	if next.x<.75 or next.x>24.25 or next.z>-.75 or next.z< -13.25 or cart.test_move(cart.global_transform,motion):
+		return false
+	cart.position=next
+	if last_axle.distance_to(next)>.11:
+		last_axle=next
+		for side in [-1.,1.]:
+			var at:=cart.to_global(Vector3(side*.31,0.,.42))
+			trail[wheel_step%4]=Vector4(at.x,at.z,elapsed,1.)
+			wheel_step+=1
+		wet.set_shader_parameter("tracks",trail)
+	return true
+
+func _ready():
+	seed(2060)
+	add_child(preload("res://browser_review.gd").new())
+	for n in [future,past,bright,sun,body]: add_child(n)
+	import_browser_atrium()
+	setup_weather()
+	assemble_cart()
+	grow(Vector3(23.86,.7,-13.1),2.85,self)
+	grow(Vector3(22.8,.12,-10.65),1.6,future)
+	grow(Vector3(19.86,.2,-12.1),2.1,future)
+	solid_at(Vector3(12.5,-.15,-7),Vector3(25,.30,14))
+	solid_at(Vector3(16.6,.52,-11.78),Vector3(4.7,1.04,2.1))
+	for p in [Vector3(20.6,.21,-8.6),Vector3(21.2,.21,-3.9)]:
+		solid_at(p,Vector3(2.24,.42,2.24))
+	solid_at(Vector3(13.6,.4,-13),Vector3(1.5,.8,1.4))
+	for p in [Vector3(19.2,.51,-9.3),Vector3(20,.51,-3.2)]:
+		solid_at(p,Vector3(.26,1.,.26))
+	var steel:=paint("222835")
+	bay.shader=shader_text("sea.gdshader")
+	bay.set_shader_parameter("water",texture_from_web("sea_n"))
+	block(Vector3(330,-5,-5),Vector3(607,.25,705),bay)
+	var city:=paint("485062")
+	city.roughness=.93
+	city.metallic=0
+	for j in 180:
+		var h:=3.+pow(randf(),3.)*24.
+		var pos:=Vector3(randf_range(345.,486.),-5.+h*.5,randf_range(-139.,125.))
+		var width:=randf_range(2.,6.)
+		block(pos,Vector3(width,h,4.),city).reparent(past)
+		if h>16.:
+			block(pos+Vector3.UP*h*.48,Vector3(width*.65,4.,2.),city).reparent(past)
+			block(pos+Vector3.UP*h*.6,Vector3(.32,6.,.32),city).reparent(past)
+		if j%3!=0:
+			block(pos-Vector3.UP*h*.25,Vector3(width,h*.55,3.8),city).reparent(future)
+	console=block(Vector3(2,.76,-7),Vector3(.33,1.52,.38),steel,true)
+	block(Vector3(2.17,1.3,-7),Vector3(.02,.27,.25),paint("82d2ee",2))
 	var col:=CollisionShape3D.new()
 	col.shape=CapsuleShape3D.new()
 	body.add_child(col)
-	body.position=Vector3(0,1,-8)
+	body.position=Vector3(11.7,1,-5.1)
+	body.rotation.y=-PI/2+.522
 	body.add_child(cam)
 	cam.position.y=0.65
-	cam.fov=70
+	cam.fov=52
+	cam.rotation.x=.024
 	cam.add_child(aim)
 	aim.target_position=Vector3(0,0,-2.5)
 	aim.add_exception(body)
@@ -165,16 +396,54 @@ func _ready():
 	set_era(2060)
 
 func set_era(value:int):
+	release_cart()
+	cart.visible=value==2280
+	cart.collision_layer=1 if value==2280 else 0
+	cart.collision_mask=1 if value==2280 else 0
+	for j in 4:trail[j]=Vector4(0,0,-10,0)
+	wet.set_shader_parameter("tracks",trail)
 	year=value
 	hold=0
 	past.visible=year==2060
 	future.visible=!past.visible
 	bright.visible=past.visible or restored
-	sun.light_color=Color("ffb472" if past.visible else "a4c6dc")
-	sun.light_energy=2.7 if past.visible else 0.75
-	sky_mat.sky_top_color=Color("274577" if past.visible else "455867")
-	sky_mat.sky_horizon_color=Color("ffa668" if past.visible else "b4ced1")
-	sky_mat.ground_horizon_color=sky_mat.sky_horizon_color
+	sun.light_color=Color("ffcc83" if past.visible else "a4c6dc")
+	sun.light_energy=2.6 if past.visible else .54
+	env.ambient_light_color=Color("c4b8ac" if past.visible else "829baa")
+	env.ambient_light_energy=.79 if past.visible else .47
+	env.volumetric_fog_density=.0038 if past.visible else .011
+	env.volumetric_fog_albedo=Color("edc599" if past.visible else "a0baca")
+	sun.light_volumetric_fog_energy=.96 if past.visible else .44
+	wet.set_shader_parameter("trace_map",texture_from_web("trace"+str(year)))
+	sky_shader.set_shader_parameter("clouds",texture_from_web("sky_arrive" if past.visible else "sky_squall2280"))
+	bay.set_shader_parameter("age",0. if past.visible else 1.)
+	sky_shader.set_shader_parameter("age",0. if past.visible else 1.)
+	wet.set_shader_parameter("age",0. if past.visible else 1.)
+	for j in 5:floor_waves[j]=Vector4(0,0,-10,0)
+	wet.set_shader_parameter("wake",floor_waves)
+	update_lamps()
+
+func update_lamps():
+	var live:=year==2280 and restored
+	for fixture in lamp_mesh:fixture.visible=live
+	lamp.visible=live
+	wet.set_shader_parameter("power",1. if live else 0.)
+
+func _process(dt):
+	elapsed+=dt
+	wet.set_shader_parameter("seconds",elapsed)
+	for i in fog_patches.size():
+		var f:=fog_patches[i]
+		var advect:=.35 if breeze else .06
+		f.position=Vector3(24.-fmod(i*2.7+elapsed*advect,14.),.12,-2.1-1.42*i+sin(i+elapsed*.5))
+		f.material.density=lerp(f.material.density,(.18 if breeze else .037)*(.55 if vent and restored else 1.),min(1.,dt*1.7))
+	if body.velocity.length_squared()>4.5 and year==2280:
+		step_timer-=dt
+		if step_timer<=0.:
+			step_timer=.36
+			floor_waves[stride%5]=Vector4(body.position.x,body.position.z,elapsed,1.)
+			wet.set_shader_parameter("wake",floor_waves)
+			stride+=1
 
 func repair():
 	if year!=2280 or restored or eu<15 or polymer<1 or electronics<1: return
@@ -183,6 +452,7 @@ func repair():
 	electronics-=1
 	restored=true
 	bright.show()
+	update_lamps()
 
 func _unhandled_input(e):
 	if e.is_action_pressed("ui_cancel"): Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
@@ -192,8 +462,22 @@ func _unhandled_input(e):
 		body.rotate_y(-e.relative.x*0.002)
 		cam.rotation.x=clamp(cam.rotation.x-e.relative.y*0.002,-1.45,1.45)
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode==KEY_E and year==2280:
+			if pushing:release_cart()
+			elif aim.get_collider()==cart:
+				pushing=true
+				body.add_collision_exception_with(cart)
+				cart.add_collision_exception_with(body)
 		if e.keycode==KEY_T: set_era(2280 if year==2060 else 2060)
 		if e.keycode==KEY_M: wrist=!wrist
+		if e.keycode==KEY_J:breeze=!breeze
+		if e.keycode==KEY_K:vent=!vent
+		if e.keycode==KEY_V:env.volumetric_fog_enabled=!env.volumetric_fog_enabled
+		if e.keycode==KEY_Q:
+			reflective=!reflective
+			env.ssr_enabled=reflective
+			env.ssil_enabled=reflective
+			get_viewport().scaling_3d_scale=1.0 if reflective else .8
 
 func _physics_process(dt):
 	var v:=Vector3.ZERO
@@ -203,16 +487,21 @@ func _physics_process(dt):
 		v.z=float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))
 	body.velocity=body.basis*v.normalized()*(6 if Input.is_key_pressed(KEY_SHIFT) else 3.5)
 	body.velocity.y=-2
+	var before:=body.position
 	body.move_and_slide()
-	body.position.x=clamp(body.position.x,-6.25,6.25)
-	body.position.z=clamp(body.position.z,-24.4,-0.6)
-	var target:=aim.get_collider()==console.get_child(0)
+	if pushing and !move_cart(body.position-before):
+		body.position=before
+		body.velocity=Vector3.ZERO
+	body.position.x=clamp(body.position.x,.48,24.51)
+	body.position.z=clamp(body.position.z,-13.51,-.49)
+	var target:=!pushing and aim.get_collider()==console.get_child(0)
 	hold=hold+dt if active and target and year==2280 and Input.is_key_pressed(KEY_E) else 0.0
 	if hold>=0.35: repair()
-	hud.text="HOPE    /    ATRIUM    /    "+str(year)+"\nT  switch era     M  wrist     Esc  cursor"
+	hud.text="HOPE    /    ATRIUM    /    "+str(year)+"\nT  switch era     M  wrist     Q  quality     Esc  cursor\nJ  draft     K  fan     V  mist"
 	if wrist: hud.text+="\nPower   %d EU     Polymer   %d     Electronics   %d"%[eu,polymer,electronics]
 	if year==2280:
-		if restored: hud.text+="\nOptional   /   Atrium lights restored"
+		if pushing:hud.text+="\nE   /   Release cart"
+		elif aim.get_collider()==cart:hud.text+="\nE   /   Take cart"
+		elif restored: hud.text+="\nOptional   /   Atrium lights restored"
 		elif target: hud.text+="\nHold E   /   Restore lighting   %d%%   /   15 EU + 1 polymer + 1 electronics"%int(hold/0.35*100)
-		elif wrist: hud.text+="\nOptional   /   Inspect the illuminated console"
-
+		elif wrist: hud.text+="\nOptional   /   Inspect the illuminated console on the west wall"

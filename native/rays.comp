@@ -1,0 +1,33 @@
+#version 460
+#extension GL_EXT_ray_tracing : require
+layout(location=0) rayPayloadEXT float hitDistance;
+layout(set=0,binding=0) uniform accelerationStructureEXT room;
+layout(set=0,binding=1,std430) writeonly buffer Pixels {uint pixels[];};
+float visibilityDistance(vec3 p,vec3 d,float distance){
+ hitDistance=distance;
+ traceRayEXT(room,gl_RayFlagsOpaqueEXT,255,0,0,0,p,.004,d,distance,0);
+ return hitDistance;
+}
+void main(){
+ uvec2 at=gl_LaunchIDEXT.xy;
+ uvec2 size=gl_LaunchSizeEXT.xy;
+ vec2 uv=(vec2(at)+.5)/vec2(size);
+ vec3 p=vec3(uv.x*25.,.024,-uv.y*14.);
+ vec3 sky=normalize(vec3(.986,.105,.129));
+ vec3 rgb=vec3(0.);
+ // R = cosine-weighted openness, G = upper limb of the setting sun,
+ // B = soft visibility of the repair light. Floor coordinates in metres.
+ const int N=48;
+ for(int k=0;k<N;k++){
+   float t=(float(k)+.5)/float(N);
+   float a=2.399963*float(k);
+   vec2 disk=vec2(cos(a),sin(a))*sqrt(t);
+   vec3 d=vec3(disk.x,sqrt(1.-t),disk.y);
+   rgb.r+=smoothstep(.0,2.1,visibilityDistance(p,d,2.2));
+   vec3 s=normalize(sky+.009*vec3(0.,disk));
+   rgb.g+=step(26.,visibilityDistance(p,s,26.));
+   vec3 l=vec3(17.39,1.67,-10.9)+vec3(disk.x,0.,disk.y)*.13-p;
+   if(length(l)<8.)rgb.b+=step(length(l)-.06,visibilityDistance(p,normalize(l),length(l)));
+ }
+ pixels[at.x+at.y*size.x]=packUnorm4x8(vec4(rgb/float(N),1.));
+}
