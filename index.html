@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111313">
-<meta name="description" content="Play HopeTest v0.13.1. Explore the campus in two eras or take a flashlight into the flooded atrium during Blackout.">
+<meta name="description" content="Play HopeTest v0.13.2. Explore the campus in two eras or take a flashlight into the flooded atrium during Blackout.">
 <title>AriTunes Playlab · HopeTest</title>
 <link rel="stylesheet" href="launcher.css">
 <style>
@@ -20,7 +20,7 @@ dialog [hidden]{display:none}.filmbar{display:flex;align-items:center;justify-co
 .compare img,.compare input{position:absolute;inset:0;width:100%;height:100%;margin:0}.compare img+img{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
 .compare input{opacity:0;cursor:ew-resize}.compare:focus-within{outline:2px solid #fff;outline-offset:-3px}
 .compare i{position:absolute;left:var(--p);width:2px;height:100%;background:#ffefd6;pointer-events:none}
-.compare i:before{content:'↔';position:absolute;top:50%;transform:translate(-50%,-50%);background:var(--accent);color:#161413;border-radius:100%;font:24px/42px sans-serif;width:42px;text-align:center}
+.compare i:before{content:'↔';position:absolute;top:var(--handle,50%);transform:translate(-50%,-50%);background:var(--accent);color:#161413;border-radius:100%;font:24px/42px sans-serif;width:42px;text-align:center}
 .compare b{position:absolute;top:5%;left:3%;font:600 14px monospace;padding:7px 12px;background:#111b}.compare b+b{left:auto;right:3%}
 @media(max-width:600px){.filmbar strong{display:none}.compare b{font-size:11px;padding:4px 7px}.filmbar button{font-size:12px;padding:4px 1px}.filmbar{padding:9px 10px;gap:4px}.actions{gap:7px}.play,.secondary{padding:10px 9px}}
 .citadel{margin:22px 0 0;padding:clamp(18px,3vw,40px);border:1px solid #f4c59754;background:linear-gradient(115deg,#273334,#161919);display:grid;grid-template-columns:1fr auto;align-items:center;gap:20px}.citadel h2{font-size:clamp(26px,3.8vw,48px);letter-spacing:-.04em;margin:0}.citadel p{max-width:62ch;line-height:1.55}.citadel small{color:#e2c29f}.citadel details{grid-column:1/-1;color:var(--dim);font-size:14px}.citadel summary{cursor:pointer}.citadel details a{text-decoration:underline;color:var(--accent)}@media(max-width:850px){.citadel{grid-template-columns:1fr}}
@@ -30,18 +30,18 @@ dialog [hidden]{display:none}.filmbar{display:flex;align-items:center;justify-co
 <header class="bar"><a class="brand" href="./" aria-label="AriTunes Playlab home"><span class="mark" aria-hidden="true">A</span><span>ARITUNES<small>PLAYLAB</small></span></a><span class="status"><i></i> BROWSER BUILDS</span></header>
 <main id="hope">
 <section class="hero" aria-labelledby="name">
-<img class="hero-art" src="assets/hopetest-beam131.jpg" width="1600" height="900" alt="">
+<img class="hero-art" src="assets/hopetest-beam132.jpg" width="1600" height="900" alt="">
 <div class="copy">
 <p class="eyebrow"><span>01</span> &nbsp; FEATURED BUILD</p>
 <h1 id="name">Hope<em>Test</em></h1>
 <p class="subtitle">BLACKOUT</p>
-<p class="summary">The power is out. Sweep the flooded atrium with your flashlight, find the missing part and get the work light back on.</p>
+<p class="summary">Scan the striped case at reception, retrieve the copper driver and follow the amber cable through the flooded atrium.</p>
 <div class="actions">
-<a class="play" href="HopeTest/v0131/"><span aria-hidden="true">▶</span> Play v0.13.1</a>
-<a class="secondary preview" id="watch" href="assets/hopetest-v0131.mp4">Watch trailer</a>
-<a class="secondary" href="HopeTest/v0131/?q=low">Fast mode</a>
+<a class="play" href="HopeTest/v0132/"><span aria-hidden="true">▶</span> Play v0.13.2</a>
+<a class="secondary preview" id="watch" href="assets/hopetest-v0132.mp4">Watch gameplay</a>
+<a class="secondary" href="HopeTest/v0132/?q=low">Fast mode</a>
 </div>
-<p class="caption">AriTunes v0.13.1 <b>·</b> Based on Sharez HOPE v0.10 by mbace1</p>
+<p class="caption">AriTunes v0.13.2 <b>·</b> Based on Sharez HOPE v0.10 by mbace1</p>
 </div>
 <span class="art-label">IN GAME &nbsp; / &nbsp; WELCOME ATRIUM &nbsp; · &nbsp; 2280</span>
 </section>
@@ -55,42 +55,46 @@ dialog [hidden]{display:none}.filmbar{display:flex;align-items:center;justify-co
 <a download="First-Light.html" href="Citadel/first-light/index.html">Download the game</a> &nbsp; · &nbsp; <a href="https://github.com/aritunes/tunespelit/blob/main/Citadel/Music.md">Music guide</a></details>
 </section>
 <section class="catalog" aria-labelledby="catalog">
-<div class="section-title"><h2 id="catalog">Game library</h2><span>06 BUILDS</span></div>
+<div class="section-title"><h2 id="catalog">Game library</h2><span>07 BUILDS</span></div>
 <div class="library">
+<a class="entry" href="HopeTest/v0132/">
+<img src="assets/hopetest-beam132.jpg" width="1600" height="900" alt="">
+<div><span>01 / FEATURED</span><strong>HopeTest v0.13.2</strong><small>Choose Blackout · F to scan with the flashlight, E to take the driver, hold E to repair</small></div><b aria-hidden="true">↗</b>
+</a>
 <a class="entry" href="HopeTest/v0131/">
 <img src="assets/hopetest-beam131.jpg" width="1600" height="900" alt="">
-<div><span>01 / FEATURED</span><strong>HopeTest v0.13.1</strong><small>Choose Blackout on the title screen · F for flashlight, E to interact</small></div><b aria-hidden="true">↗</b>
+<div><span>02 / PREVIOUS BUILD</span><strong>HopeTest v0.13.1</strong><small>Blackout · Moonlight, wet reflections and a handheld scanner</small></div><b aria-hidden="true">↗</b>
 </a>
 <a class="entry" href="HopeTest/v013/">
 <img src="assets/hopetest-beam13.jpg" width="1280" height="720" alt="">
-<div><span>02 / PREVIOUS BUILD</span><strong>HopeTest v0.13</strong><small>Original Blackout mission · Flashlight and work light repair</small></div><b aria-hidden="true">↗</b>
+<div><span>03 / ARCHIVE</span><strong>HopeTest v0.13</strong><small>Original Blackout mission · Flashlight and work light repair</small></div><b aria-hidden="true">↗</b>
 </a>
 <a class="entry" href="HopeTest/v012/">
 <img src="assets/hopetest-rain12.jpg" width="1920" height="1080" alt="">
-<div><span>03 / ARCHIVE</span><strong>HopeTest v0.12</strong><small>Explore both eras · Move the cart through water, control the draft and restore light</small></div><b aria-hidden="true">↗</b>
+<div><span>04 / ARCHIVE</span><strong>HopeTest v0.12</strong><small>Explore both eras · Move the cart through water, control the draft and restore light</small></div><b aria-hidden="true">↗</b>
 </a>
 <a class="entry" href="HopeTest/v011/">
 <img src="assets/hopetest-storm.jpg" width="1920" height="1080" alt="">
-<div><span>04 / ARCHIVE</span><strong>HopeTest v0.11</strong><small>Storm in the atrium · Volumetric mist and interactive puddles</small></div>
+<div><span>05 / ARCHIVE</span><strong>HopeTest v0.11</strong><small>Storm in the atrium · Volumetric mist and interactive puddles</small></div>
 <b aria-hidden="true">↗</b>
 </a>
 <a class="entry" href="HopeTest/HOPE.html?build=010">
 <img src="assets/hopetest-atrium.jpg" width="1920" height="1080" alt="">
-<div><span>05 / ORIGINAL RELEASE</span><strong>HopeTest</strong><small>HOPE v0.10 · AriTunes edition · based on Sharez by mbace1</small></div>
+<div><span>06 / ORIGINAL RELEASE</span><strong>HopeTest</strong><small>HOPE v0.10 · AriTunes edition · based on Sharez by mbace1</small></div>
 <b aria-hidden="true">↗</b>
 </a>
 
 <a class="entry" href="hope/prototype/index.html">
 <img src="assets/hope-landing.webp" width="420" height="236" alt="">
-<div><span>06 / EARLY PROTOTYPE</span><strong>HOPE 2060: First Light</strong><small>The original AriTunes prototype · v0.1</small></div>
+<div><span>07 / EARLY PROTOTYPE</span><strong>HOPE 2060: First Light</strong><small>The original AriTunes prototype · v0.1</small></div>
 <b aria-hidden="true">↗</b>
 </a>
 </div>
 </section>
 </main><footer><span>ARITUNES PLAYLAB</span><span>Made for playtesting</span></footer>
 <dialog id="film" aria-label="Blackout, in-game footage">
- <div class="filmbar"><strong>BLACKOUT &nbsp; / &nbsp; 16 s</strong><button id="versions">Before / after</button><button id="switchView">Flashlight</button><button id="eras">Eras</button><button id="exitFilm">Close ×</button></div>
- <video id="reel" muted controls playsinline preload="none" poster="assets/hopetest-beam131.jpg" aria-label="Silent gameplay trailer. A flashlight finds a striped case in the flooded atrium. The player follows an amber cable and repairs the light." src="assets/hopetest-v0131.mp4"></video>
+ <div class="filmbar"><strong>BLACKOUT &nbsp; / &nbsp; 22 s</strong><button id="versions">Before / after</button><button id="switchView">Flashlight</button><button id="eras">Eras</button><button id="exitFilm">Close ×</button></div>
+ <video id="reel" muted controls playsinline preload="none" poster="assets/hopetest-beam132.jpg" aria-label="Silent continuous in-game recording. A flashlight finds a striped case in the flooded atrium. The player follows an amber cable and repairs the light." src="assets/hopetest-v0132.mp4"></video>
  <div class="compare" hidden>
    <img src="assets/hopetest-rain12.jpg" alt="The flooded hall in 2280">
    <img src="assets/hopetest-sunset12.jpg" alt="The same view in 2060">
@@ -106,14 +110,14 @@ function viewMode(mode){
   view=mode;
   const on=mode==='video';
   reel.hidden=!on;pair.hidden=on;
-  versions.textContent=mode==='builds'?'Trailer':'Before / after';
-  toggle.textContent=mode==='beam'?'Trailer':'Flashlight';
-  eras.textContent=mode==='eras'?'Trailer':'Eras';
+  versions.textContent=mode==='builds'?'Gameplay':'Before / after';
+  toggle.textContent=mode==='beam'?'Gameplay':'Flashlight';
+  eras.textContent=mode==='eras'?'Gameplay':'Eras';
   if(on){reel.play().catch(()=>{});return}
   reel.pause();
   const light=mode==='beam',builds=mode==='builds';
-  const labels=builds?['v0.13','v0.13.1']:light?['Off','On']:['2060','2280'];
-  const files=builds?['beam13','beam131']:light?['dark131','beam131']:['sunset12','rain12'];
+  const labels=builds?['v0.13.1','v0.13.2']:light?['Off','On']:['2060','2280'];
+  const files=builds?['case131','case132']:light?['dark132','beam132']:['sunset12','rain12'];
   const images=pair.querySelectorAll('img');
   pair.querySelectorAll('b').forEach((el,i)=>{
     el.textContent=labels[i];
@@ -121,7 +125,8 @@ function viewMode(mode){
     images[1-i].alt=builds?'Blackout in '+labels[i]:light?'Flashlight '+labels[i]:'Atrium in '+labels[i];
   });
   const control=pair.querySelector('input');
-  control.setAttribute('aria-label',builds?'Reveal the previous Blackout lighting':light?'Reveal the unlit room':'Reveal the 2060 atrium');
+  control.setAttribute('aria-label',builds?'Reveal the previous driver case':light?'Reveal the unlit room':'Reveal the 2060 atrium');
+  pair.style.setProperty('--handle',builds?'79%':'50%');
   control.value=50;pair.style.setProperty('--p','50%');
 }
 document.querySelector('#watch').onclick=e=>{

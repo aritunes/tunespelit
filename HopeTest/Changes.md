@@ -1,5 +1,11 @@
 # HopeTest · AriTunes edition
 
+## AriTunes v0.13.2 · Blackout
+
+The case now has a mechanical latch, seven reflector strips and a hinged cover. The flashlight scan exposes the copper driver. Pick it up and follow the moving signal down the armoured cable. Hold Use to insert and turn the module. Releasing early withdraws it without spending the part. The repaired lamp swings on its yoke and warms up.
+
+This release adds surface wear, glove fabric, a swinging cable and a 22-second in-engine walkthrough. Campaign storage remains compatible with v0.13 and v0.13.1.
+
 ## AriTunes v0.13.1 · Blackout
 
 Filtered moonlight reveals the ruined skyline and wet tiles. The flashlight reflects in standing water and the warm work light cuts through low mist after repair. Full and Max show the atmospheric effects. The scanner reads distance to the active objective in metres. Scan the striped case until the lamp on it turns green, collect the driver, then follow the amber cable to the west socket.
