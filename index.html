@@ -23,6 +23,7 @@ dialog [hidden]{display:none}.filmbar{display:flex;align-items:center;justify-co
 .compare i:before{content:'↔';position:absolute;top:50%;transform:translate(-50%,-50%);background:var(--accent);color:#161413;border-radius:100%;font:24px/42px sans-serif;width:42px;text-align:center}
 .compare b{position:absolute;top:5%;left:3%;font:600 14px monospace;padding:7px 12px;background:#111b}.compare b+b{left:auto;right:3%}
 @media(max-width:600px){.filmbar strong{display:none}.filmbar button{font-size:12px;padding:4px 1px}.filmbar{padding:9px 10px;gap:4px}.actions{gap:7px}.play,.secondary{padding:10px 9px}}
+.citadel{margin:22px 0 0;padding:clamp(18px,3vw,40px);border:1px solid #f4c59754;background:linear-gradient(115deg,#273334,#161919);display:grid;grid-template-columns:1fr auto;align-items:center;gap:20px}.citadel h2{font-size:clamp(26px,3.8vw,48px);letter-spacing:-.04em;margin:0}.citadel p{max-width:62ch;line-height:1.55}.citadel small{color:#e2c29f}.citadel details{grid-column:1/-1;color:var(--dim);font-size:14px}.citadel summary{cursor:pointer}.citadel details a{text-decoration:underline;color:var(--accent)}@media(max-width:850px){.citadel{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -43,6 +44,15 @@ dialog [hidden]{display:none}.filmbar{display:flex;align-items:center;justify-co
 <p class="caption">AriTunes v0.13 <b>·</b> Based on Sharez HOPE v0.10 by mbace1</p>
 </div>
 <span class="art-label">IN GAME &nbsp; / &nbsp; WELCOME ATRIUM &nbsp; · &nbsp; 2280</span>
+</section>
+<section class="citadel" aria-labelledby="citadel-title">
+<div><p class="eyebrow">COASTAL CITADEL &nbsp; / &nbsp; v0.12</p>
+<h2 id="citadel-title">First Light</h2>
+<p>Take one last tour in 2060. Return to the same campus in 2280 and coax five watts from an abandoned waterwheel.</p>
+<small>Seven themes by Ari Pulkkinen &nbsp; · &nbsp; WebGL 2</small></div>
+<div class="actions"><a class="play" href="Citadel/first-light/index.html">Play First Light</a><a class="secondary" href="Citadel/first-light/index.html?q=low">Fast mode</a></div>
+<details><summary>Controls &amp; offline play</summary><p>Move with WASD, look with the mouse, use E, check the map with M and get directions with H. Press F for the lamp or Esc to pause. Adjust Music in Options.</p>
+<a download="First-Light.html" href="Citadel/first-light/index.html">Download the game</a> &nbsp; · &nbsp; <a href="https://github.com/aritunes/tunespelit/blob/main/Citadel/Music.md">Music guide</a></details>
 </section>
 <section class="catalog" aria-labelledby="catalog">
 <div class="section-title"><h2 id="catalog">Game library</h2><span>05 BUILDS</span></div>
