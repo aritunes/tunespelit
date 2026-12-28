@@ -4,7 +4,7 @@
 
 ## Play
 
-Download or clone this repository and open `hope/dist/index.html` in a desktop browser. The game runs offline without an install, build step, or network dependencies. For hosting the files locally, run `python -m http.server 8000` from the repository root and visit `http://localhost:8000/hope/dist/`.
+Download or clone this repository and open `hope/prototype/index.html` in a desktop browser. The game runs offline without an install, build step, or network dependencies. For hosting the files locally, run `python -m http.server 8000` from the repository root and visit `http://localhost:8000/hope/prototype/`.
 
 **Controls:** WASD move, mouse or drag to look, E use, Q wrist computer, R scanner, F flashlight, Esc pause. Use the wrist computer if you lose your bearings. Touch controls are included; desktop is recommended for the first playtest.
 
