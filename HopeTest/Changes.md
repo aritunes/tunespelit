@@ -1,5 +1,9 @@
 # HopeTest · AriTunes edition
 
+## AriTunes v0.11 preview
+
+The Welcome Atrium has depth-aware mist, sunlight through the glazing and warm light from the repaired desk lamp. Gusts bend rain and move puddle reflections. Wet footsteps and landings create short-lived ripples. The storm shortcut starts after the repair and does not save. The regular campaign still starts in 2060. Stable v0.10 and its saves remain available separately.
+
 ## HOPE v0.10 by mbace1
 
 This build runs independently on AriTunes Playlab. The supplied v0.10 game matched the Sharez script at f3022bfe. The package includes scanned surfaces, ambient contact shading, sun and lamp shadows and both eras of the campus. Download HOPE.html to play offline.

@@ -11,8 +11,8 @@ export function makeFeel({ opts, input, audio, player, camera, scene }) {
   // called once a step, after the player has moved. ground names what is underfoot.
   F.step = (dt, time, ground, strafe, running) => {
     const live = player.grounded ? Math.min(1, player.speed / 3.5) : 0, d = player.grounded ? Math.min(0.5, player.speed * dt) : 0; F.run += ((running && player.speed > 3.9 ? 1 : 0) - F.run) * Math.min(1, dt * 5); F.k += (live - F.k) * Math.min(1, dt * 9);
-    F.phase += d * 2.15 * (1 - 0.17 * F.run); const n = Math.floor((F.phase * 2 + Math.PI / 2) / (Math.PI * 2)); if (n !== foot) { foot = n; side = -side; audio.play('step', ground, F.run, side); }
-    if (player.impact > 1.6) { const h = Math.min(1, player.impact / 9); v -= 0.35 + h * 1.5; audio.play('step', ground, 1, 0); if (h > 0.35) audio.play('land', h); } player.impact = 0;
+    F.phase += d * 2.15 * (1 - 0.17 * F.run); const n = Math.floor((F.phase * 2 + Math.PI / 2) / (Math.PI * 2)); if (n !== foot) { foot = n; side = -side; audio.play('step', ground, F.run, side); if(ground==='wet') F.splash?.(time,F.run,side); }
+    if (player.impact > 1.6) { const h = Math.min(1, player.impact / 9); v -= 0.35 + h * 1.5; audio.play('step', ground, 1, 0); if(ground==='wet') F.splash?.(time,1,0); if (h > 0.35) audio.play('land', h); } player.impact = 0;
     for (let i = 0; i < 3; i++) { const q = dt / 3; v += (-F.dip * 190 - v * 19) * q; F.dip += v * q; }
     const on = opts.bob && !opts.calm ? 1 : 0, b = F.k * 0.022 * (1 + 0.45 * F.run) * (opts.bob ? 1 : 0), rest = (1 - F.k) * (opts.bob ? 1 : 0); // a chest that breathes, when you stand still
     F.y = Math.sin(F.phase * 2) * b * 0.8 + Math.sin(time * 1.35) * 0.0028 * rest + F.dip * on; F.x = Math.sin(F.phase) * b * 0.62 * on; F.pitch = (F.dip * 0.42 - Math.cos(F.phase * 2) * b * 0.055) * on;

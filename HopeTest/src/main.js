@@ -1,3 +1,4 @@
+import {makeAtmosphere} from './atmosphere.js';
 import * as THREE from 'three';
 import { makeShade } from './shade.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -29,7 +30,7 @@ const $ = id => document.getElementById(id), Q = new URLSearchParams(location.se
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode: play on without saves */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* same */ } } };
 const calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const opts = { fov: 70, sens: 1, volume: 0.8, quality: quality(), bob: !calmOS, calm: calmOS, invert: false, rumble: true, tips: true, learned: [], hud: false, text: 1, ...JSON.parse(store.get(OPT_KEY) || '{}') }; opts.quality = quality();
-document.title = `${TITLE}: The First Light`; document.querySelector('#title h1').textContent = TITLE;
+document.querySelector('#title h1').textContent = TITLE;
 
 const canvas = $('view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
@@ -89,7 +90,7 @@ const shade = opts.quality === 'low' || Q.has('noshade') ? null : makeShade(rend
 // Walls first, as bare depth, so the costly shading is only ever done for the surface you end up seeing.
 const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 function wallsFirst(cam) { const bg = scene.background, fog = scene.fog; scene.overrideMaterial = depthOnly; scene.background = null; scene.fog = null; cam.layers.set(1); const a = renderer.autoClear; renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = a; scene.overrideMaterial = null; scene.background = bg; scene.fog = fog; cam.layers.set(0); }
-const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: opts.quality === "low" ? 0 : +(Q.get("aa") || 4) })); const view = new RenderPass(scene, camera); comp.addPass(view); const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.20, 0.55, 1.15); bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('65504.0', '8.0').replace('float alpha = smoothstep(', 'vec2 eg = min( vUv, 1.0 - vUv ); float alpha = smoothstep( 0.0, 0.12, min( eg.x, eg.y ) ) * smoothstep('); /* one hot pixel may not light the room, and a glow fades before its source leaves the picture */ if (opts.quality !== 'low') comp.addPass(bloom); comp.addPass(new OutputPass());
+const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthTexture: shade ? new THREE.DepthTexture(8,8,THREE.UnsignedIntType) : null, samples: opts.quality === "low" ? 0 : +(Q.get("aa") || 4) })); const view = new RenderPass(scene, camera); comp.addPass(view); const weather = shade ? makeAtmosphere(scene, shared, sun, camera, opts, W) : null; if(weather) comp.addPass(weather.shader); const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.20, 0.55, 1.15); bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('65504.0', '8.0').replace('float alpha = smoothstep(', 'vec2 eg = min( vUv, 1.0 - vUv ); float alpha = smoothstep( 0.0, 0.12, min( eg.x, eg.y ) ) * smoothstep('); /* one hot pixel may not light the room, and a glow fades before its source leaves the picture */ if (opts.quality !== 'low') comp.addPass(bloom); comp.addPass(new OutputPass());
 view.clear = false; { const was = view.render; view.render = function (r, w, rd, ...z) { r.setRenderTarget(rd); r.clear(); wallsFirst(camera); was.call(this, r, w, rd, ...z); }; }
 const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, era: { value: 0 }, asp: { value: 1 }, sun: { value: new THREE.Vector3() }, sunC: { value: new THREE.Color() } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D tDiffuse; uniform float t, era, asp; uniform vec3 sun, sunC; varying vec2 vUv; void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
   if (sun.z > .004) { vec2 st = (sun.xy - vUv) / 22. * .82, p = vUv + st * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); float g = 0., w = 1.; for (int i = 0; i < 22; i++) { vec2 e = smoothstep(vec2(-.02), vec2(.06), p) * smoothstep(vec2(1.02), vec2(.94), p); vec3 q = texture2D(tDiffuse, clamp(p, 0., 1.)).rgb; g += smoothstep(.62, .98, dot(q, vec3(.35, .45, .2))) * w * e.x * e.y; w *= .955; p += st; }
@@ -97,7 +98,11 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value
   c = mix(vec3(l), c, mix(.94, .96, era));
   // Amber highlights in 2060, neutral blacks and cool skylight in 2280.
   c *= mix(vec3(1.018, 1.025, .983), vec3(.986, 1.028, 1.055), era);
-  c += (1. - smoothstep(.05,.46,l)) * vec3(.005,.010,.015); c = mix(c, c * mix(vec3(1.02, .985, .985), vec3(1.035, 1., .93), era), 1. - l); c = c * c * (3. - 2. * c) * .2 + c * .8; c *= 1. - smoothstep(.28, .82, length(q)) * .42; float n = fract(sin(dot(gl_FragCoord.xy + fract(t) * 91., vec2(12.9898, 78.233))) * 43758.5453) - .5; c += n * .009; gl_FragColor = vec4(c, 1.); }` }); comp.addPass(grade);
+  c += (1. - smoothstep(.05,.46,l)) * vec3(.005,.010,.015); c = mix(c, c * mix(vec3(1.02, .985, .985), vec3(1.035, 1., .93), era), 1. - l); c = c * c * (3. - 2. * c) * .2 + c * .8; c *= 1. - smoothstep(.28, .82, length(q)) * .42; float n = fract(sin(dot(gl_FragCoord.xy + fract(t) * 91., vec2(12.9898, 78.233))) * 43758.5453) - .5; c += n * .007;
+  vec3 shadows = mix(vec3(.013,.023,.032),vec3(.007,.017,.024),era);
+  c = clamp((c - .34)*1.09+.34+shadows,0.,1.);
+  c = mix(c,vec3(dot(c,vec3(.25,.65,.1))),.06);
+  c *= mix(vec3(1.02,1.0,.965),vec3(.92,1.01,1.04),era); gl_FragColor = vec4(c, 1.); }` }); comp.addPass(grade);
 let W0 = 0, H0 = 0, res = 1; function resize(force) { const w = innerWidth, h = innerHeight; if (!force && w === W0 && h === H0) return; W0 = w; H0 = h; const pr = Math.min(devicePixelRatio || 1, opts.quality === 'low' ? (matchMedia('(pointer: coarse)').matches ? 1.6 : 1) : opts.quality === 'max' ? 2 : 1.75) * (opts.quality === 'low' ? 0.75 : 1) * res; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); comp.setPixelRatio(pr); comp.setSize(w, h); const scale = opts.quality === 'max' ? .75 : .5; mirrorRT.setSize(Math.ceil(w * pr * scale), Math.ceil(h * pr * scale)); renderer.getDrawingBufferSize(shared.uRes.value); shade?.setSize(shared.uRes.value.x, shared.uRes.value.y); grade.uniforms.asp.value = w / h; camera.aspect = w / h; camera.updateProjectionMatrix(); }
 
 // ---------------------------------------------------------------- game
@@ -106,16 +111,22 @@ let time = 0, playing = false, zone = 'atrium', shakeK = 0, zoomK = 0, held = 0,
 const orbit = () => SH.aboard(player) && !story.scene?.sky, riding = () => !!story.scene?.sky;
 const above = () => player.z > -5.6 || CO.south(player);
 const G = { W, ui, audio, player, solids, sky, camera, opts, state: R.newState(), moodName: 'arrive', mood: (from, to, secs) => setMood(to, secs), shake: k => { if (!opts.calm) shakeK = Math.max(shakeK, k); },
-  save() { const s = G.state, z = zoneAt(player.x, player.y, player.z); if (z !== 'lift' && z !== 'void') s.checkpoint = { x: player.x, y: player.y, z: player.z, yaw: player.yaw }; store.set(SAVE_KEY, R.serialise(s)); },
+  save() { if (G.state === stormRun) return; const s = G.state, z = zoneAt(player.x, player.y, player.z); if (z !== 'lift' && z !== 'void') s.checkpoint = { x: player.x, y: player.y, z: player.z, yaw: player.yaw }; store.set(SAVE_KEY, R.serialise(s)); },
   askCommit() { const s = G.state, b = R.pendingBranch(s); $('cText').textContent = { WP: 'The closure panel is on the Workshop inlet. The Archive vent is open.', AR: 'The closure panel is on the Archive vent. The Workshop inlet is open.', NONE: 'The panel is still stowed. Continue with the essential kit secured?' }[b]; $('cBranch').textContent = { WP: 'Protect the Workshop', AR: 'Protect the Archive', NONE: 'Leave both open' }[b]; pause('commit'); },
   eraCut, endCard, keyName: () => KEY(), toSky() { setMood('dawn2280'); bakeEnv(); zone = 'coast'; cull(1); ambience(1); }, landing(skip) { ui.fade(1, 0.8); cut = { t: 16.2, n: 7, land: true, soft: !skip }; input.active = false; }, input, device: () => input.device, falling: () => falling > 0, recover(t) { if (!falling) { falling = 0.001; back = t; ui.fade(1, 0.35); } } };
 const feel = G.feel = makeFeel({ opts, input, audio, player, camera, scene });
+let stepCursor=0, stormRun=null;
+feel.splash=(t,strength,side)=>{
+  if(G.state.era!==2280 || zone!=='atrium' || Math.abs(player.z)>.25)return;
+  const p=shared.uWake.value[stepCursor++%5];
+  p.set(player.x-.115*side*Math.sin(player.yaw), -player.y-.115*side*Math.cos(player.yaw), t, .6+.55*strength);
+};
 const story = makeStory(G); W.G = G;
 const coach = makeCoach({ opts, save: () => saveOpts(), ui, input });
 const act = i => { coach.C.used++; if (holdOf(i)) coach.C.heldDone = true; $('toast').classList.remove('on'); i.act(); const d = $('dot'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); focus = null; };
 
 const SHIP_AT = () => { const p = SH.P(...SH.STAND, 0); return { x: p[0], y: p[1], z: p[2], yaw: Math.PI / 2 }; };
-function begin(state, at) { G.state = state; W.person(null); W.setEra(state.era, state.branch, state); feel.settle(); G.wayT = 0; ui.way(null); story.enter(state); setMood(state.era === 2060 ? (state.kit === 'staged' ? 'dusk' : 'arrive') : state.firstLight ? 'eve2280' : state.arrived ? 'day2280' : state.ship.done ? 'dawn2280' : 'orbit'); bakeEnv(); let c = at || state.checkpoint || { x: 8, y: 7, z: 0, yaw: 0 }; if (state.era === 2280 && !state.ship.done && !(state.ship.woke && SH.aboard(c))) c = SHIP_AT(); player.place(c.x, c.y, c.z, c.yaw || 0); safe = [c.x, c.y, c.z, c.yaw || 0]; lampWant = null; focus = null; cut = null; locked = null; falling = 0; ui.card(''); $('toast').classList.remove('on'); $('still').style.opacity = 0; ui.fade(0, 1.4); resume(); }
+function begin(state, at) { for(const w of shared.uWake.value) w.set(0,0,-10,0); G.state = state; W.person(null); W.setEra(state.era, state.branch, state); feel.settle(); G.wayT = 0; ui.way(null); story.enter(state); setMood(state.era === 2060 ? (state.kit === 'staged' ? 'dusk' : 'arrive') : state.firstLight ? 'eve2280' : state.arrived ? 'day2280' : state.ship.done ? 'dawn2280' : 'orbit'); bakeEnv(); let c = at || state.checkpoint || { x: 8, y: 7, z: 0, yaw: 0 }; if (state.era === 2280 && !state.ship.done && !(state.ship.woke && SH.aboard(c))) c = SHIP_AT(); player.place(c.x, c.y, c.z, c.yaw || 0); safe = [c.x, c.y, c.z, c.yaw || 0]; lampWant = null; focus = null; cut = null; locked = null; falling = 0; ui.card(''); $('toast').classList.remove('on'); $('still').style.opacity = 0; ui.fade(0, 1.4); resume(); }
 function pause(id) { if (ui.wristOn()) ui.wrist(false); ui.scope(null); ui.coach(null); playing = false; input.active = false; ui.show(id); if (document.pointerLockElement) document.exitPointerLock(); ui.prompt(null); $('hud').classList.toggle('dim', true); }
 function resume() { if (ui.menu() === 'end') $('still').style.opacity = 0; ui.show(null); playing = true; input.active = true; input.flush(); $('hud').classList.remove('dim'); audio.start(); input.lock(); if (document.activeElement?.blur) document.activeElement.blur(); }
 G.pause = pause; G.resume = resume;
@@ -129,7 +140,7 @@ function cutTick(dt) {
   if (cut.open) { cut.t += dt * (cut.fast || (cut.fast = cut.t > 0.3 && (input.use || input.menu === 'ok')) ? 8 : 1); const at = (n, t, f) => { if (cut?.n === n && cut.t >= t) { cut.n++; f(); } }; at(0, 0.5, () => ui.card('2060', 'You built this robotics lab. Everyone else has gone home.')); at(1, 4.4, () => ui.card('')); at(2, 5.0, () => { audio.play('door'); ui.fade(0, 2.4); }); at(3, 5.5, () => { audio.play('clunk'); cut = null; input.active = true; input.flush(); }); return; }
   cut.t += dt; const step = (n, t, f) => { if (cut.n === n && cut.t >= t) { cut.n++; f(); } };
   step(0, 0.7, () => { const A = AT.matched; player.place(A[0], A[1], 0, 0); zone = 'atrium'; locked = [A[0], A[1], EYE]; cull(1); draw(0); const c = $('still'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); });
-  step(1, 1.0, () => { const s = G.state; R.toFuture(s); W.setEra(2280, s.branch, s); story.enter(s); setMood('day2280'); bakeEnv(); s.checkpoint = SHIP_AT(); store.set(SAVE_KEY, R.serialise(s)); audio.bed('storm', 0, 1.5); });
+  step(1, 1.0, () => { const s = G.state; R.toFuture(s); W.setEra(2280, s.branch, s); story.enter(s); setMood('day2280'); bakeEnv(); s.checkpoint = SHIP_AT(); if(s!==stormRun) store.set(SAVE_KEY, R.serialise(s)); audio.bed('storm', 0, 1.5); });
   step(2, 2.6, () => { $('still').style.transition = 'none'; $('still').style.opacity = 1; ui.fade(0, 2.2); ui.card('2060'); });
   step(3, 6.6, () => ui.card('220 YEARS LATER')); step(4, 9.0, () => { $('still').style.transition = 'opacity 5s ease-in-out'; $('still').style.opacity = 0; });
   step(5, 12.6, () => ui.card('2280')); step(6, 15.4, () => { ui.card(''); ui.fade(1, 1.4); });
@@ -217,7 +228,7 @@ function draw(dt) {
   sky.follow(camera); if (sky.far.visible) sky.update(renderer, time); if (G.envDirty) { G.envDirty = false; bakeEnv(); }
   if (shadowDirty && (W.groups.L1.visible || W.groups.ship.visible)) { shadowT -= 1; if (shadowT <= 0 || moodT >= 1) { renderer.shadowMap.needsUpdate = sun.shadow.needsUpdate = true; shadowDirty = moodT < 1; shadowT = 6; } }
   if (lamp.castShadow && lamp.intensity > 0.05) renderer.shadowMap.needsUpdate = lamp.shadow.needsUpdate = true;
-  lightSheets(); renderer.info.reset(); renderMirror(); if (shade) shade.render(camera); grade.uniforms.t.value = time; air(); grade.uniforms.era.value = G.state.era === 2280 ? 1 : 0; comp.render(dt);
+  lightSheets(); renderer.info.reset(); renderMirror(); if (shade) shade.render(camera); grade.uniforms.t.value = time; air(); grade.uniforms.era.value = G.state.era === 2280 ? 1 : 0; weather?.update(zone,G.state,mood,keyDir,lampK,comp.readBuffer.depthTexture); comp.render(dt);
 }
 let shadowT = 0, lampOut = 1; const sv = new THREE.Vector3(), sc = new THREE.Vector3();
 // sun shafts, haze and dust all take their colour and direction from one sun
@@ -257,4 +268,15 @@ let last = performance.now(), hold = Q.has('hold'); function loop(now) { if (hol
 requestAnimationFrame(loop);
 
 // The seam the playtest drives. Steps the real loop; never moves the player by itself.
-window.__sky = { shade, coach, pool, G, W, R, CO, SH, player, story, input, ui, opts, renderer, begin, setMood, fresh, get zone() { return zone; }, get mood() { return mood; }, get cut() { return cut; }, hold: v => { hold = v; last = performance.now(); }, advance(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { input.poll(dt); if (playing || cut) step(dt); } cull(); }, frame(dt) { input.poll(dt); if (playing || cut) step(dt); }, paint(dt) { cull(); draw(dt); }, draw: () => { draw(0); cull(); ambience(1); bakeEnv(); for (let i = 0; i < 30; i++) { W.updateCircuits(0.05, time + i); lightPool(0.05, zone); } shadowDirty = true; shadowT = 0; draw(0); }, look(x, y, z, yaw, pitch = 0) { player.place(x, y, z, yaw, pitch); zone = zoneAt(x, y, z + 0.1); } };
+window.__sky = { get mistActive(){return !!weather?.shader.enabled}, get wakeCount(){return shared.uWake.value.filter(w=>w.w>0 && time>=w.z && time-w.z<1.8).length}, shade, coach, pool, G, W, R, CO, SH, player, story, input, ui, opts, renderer, begin, setMood, fresh, get zone() { return zone; }, get mood() { return mood; }, get cut() { return cut; }, hold: v => { hold = v; last = performance.now(); }, advance(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { input.poll(dt); if (playing || cut) step(dt); } cull(); }, frame(dt) { input.poll(dt); if (playing || cut) step(dt); }, paint(dt) { cull(); draw(dt); }, draw: () => { draw(0); cull(); ambience(1); bakeEnv(); for (let i = 0; i < 30; i++) { W.updateCircuits(0.05, time + i); lightPool(0.05, zone); } shadowDirty = true; shadowT = 0; draw(0); }, look(x, y, z, yaw, pitch = 0) { player.place(x, y, z, yaw, pitch); zone = zoneAt(x, y, z + 0.1); } };
+
+$('study').onclick = () => {
+  const s=R.newState();
+  s.looked=true;
+  for (const k of ['exhibits','climate','lift']) R.togglePower(s,k);
+  R.stageKit(s); R.takePanel(s); R.placePanel(s,'WP'); R.commit(s);
+  s.message=true; R.toFuture(s); R.landed(s); s.arrived=s.atriumLit=true;
+  stormRun=s;
+  begin(s,{x:11.7,y:5.1,z:0,yaw:.522}); setMood('squall2280'); bakeEnv(); lampWant=false;
+  ui.toast(weather ? 'Storm preview  ·  V toggles mist and lamp glow  ·  No autosave' : 'Storm preview  ·  Full and Max add fog  ·  No autosave');
+};

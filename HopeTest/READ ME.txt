@@ -1,3 +1,8 @@
+AriTunes v0.11 preview
+Open v011/index.html or https://aritunes.github.io/tunespelit/HopeTest/v011/
+Choose Atrium storm for a preview without autosaves. Press V on Full or Max for mist and lamp glow.
+
+Stable game
 HOPE - first-person prototype, v0.10 · AriTunes edition
 Two lives, one place, 220 years apart. What you save decides the way down.
 

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 
 export const shared = {
+  uWake: { value: Array.from({length:5},()=>new THREE.Vector4(0,0,-10,0)) },
   uAO: { value: null }, uAOOn: { value: 0 }, uAOSize: { value: new THREE.Vector2(2, 2) }, uNoise: { value: null }, uTime: { value: 0 },
   uMirror: { value: null }, uMirrorOn: { value: 0 }, uSunDir: { value: new THREE.Vector3(1, 0, 0) }, uSunCol: { value: new THREE.Color(0) }, uHaze: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
   uCut: { value: new THREE.Vector4(19, 30, -14, -8) }, uCutY: { value: new THREE.Vector2(-15.4, -10.9) },
@@ -16,7 +17,7 @@ export const shared = {
 export const PLACES = { L1: 0, B1: 1, B2: 2, stairA: 3, stairB: 3, lift: 3, ext: 4, ship: 5, pod: 5 };
 
 export const FN = /* glsl */`
-  uniform sampler2D uAO; uniform float uAOOn; uniform vec2 uAOSize; uniform sampler2D uNoise, uSky, uMirror, uMossC, uMossN, uLitC, uLMA, uLMB; uniform vec3 uSunDir, uSunCol, uLit[36]; uniform float uMist, uHaze, uFogN, uTime, uAge, uDamp, uAgeK, uMossK, uMirrorK, uMirrorOn, uLMOn, uWear, uCheap, uRain; uniform vec2 uRes, uCutY; uniform vec4 uCut;
+  uniform vec4 uWake[5]; uniform sampler2D uAO; uniform float uAOOn; uniform vec2 uAOSize; uniform sampler2D uNoise, uSky, uMirror, uMossC, uMossN, uLitC, uLMA, uLMB; uniform vec3 uSunDir, uSunCol, uLit[36]; uniform float uMist, uHaze, uFogN, uTime, uAge, uDamp, uAgeK, uMossK, uMirrorK, uMirrorOn, uLMOn, uWear, uCheap, uRain; uniform vec2 uRes, uCutY; uniform vec4 uCut;
   varying vec3 vMin3, vMax3, vWP, vWN; varying vec4 vE; varying vec3 vLM; float gAO, gWet, gMoss, gRough, gLit; vec3 gN;
   // two directions along the surface in which u and v grow, from how they change across the screen
   mat3 frameOf(vec3 N, vec3 p, vec2 uv) { vec3 px = dFdx(p), py = dFdy(p); vec2 ux = dFdx(uv), uy = dFdy(uv); vec3 a = cross(py, N), b = cross(N, px); vec3 T = a * ux.x + b * uy.x, B = a * ux.y + b * uy.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); return mat3(T * k, B * k, N); }
@@ -156,8 +157,28 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
           if (wetK > .1) { vec2 cq = vWP.xz * .42, ic = floor(cq); float h = fract(sin(dot(ic, vec2(12.99, 78.23))) * 43758.5), tt = fract(uTime * (.12 + .12 * h) + h * 7.); vec2 cc = (fract(cq) - .5 - (vec2(h, fract(h * 57.)) - .5) * .5) / .42; float rr = length(cc), w = rr - tt * 1.25;
             rip += cc / (rr + .05) * sin(w * 38.) * exp(-abs(w) * 13.) * (1. - tt) * step(.5, h) * .022 * wetK; }
           // rain through the open roof: rings everywhere, small and quick
-          if (uRain > .01 && wetK > .05) for (int n = 0; n < 2; n++) { float fs = n == 0 ? 2.6 : 4.1; vec2 cq = vWP.xz * fs + float(n) * 13.7, ic = floor(cq); float ph = uTime * 1.35 + fract(sin(dot(ic, vec2(41.3, 17.9))) * 9871.3), ep = floor(ph), tt = fract(ph), h = fract(sin(dot(ic + ep * 3.1, vec2(12.99, 78.23))) * 43758.5), h2 = fract(h * 57.3); vec2 cc = (fract(cq) - .5 - (vec2(h, h2) - .5) * .45) / fs; float rr = length(cc), w = rr - tt * .20;
+          vec2 panelCell=floor(vWP.xz * vec2(.64,.57));
+          float missingPane=step(.30,fract(sin(dot(panelCell,vec2(12.9,78.2)))*4375.5));
+          float sheltered=step(14.4,vWP.x)*step(vWP.x,19.)*step(vWP.z,-10.2);
+          float runoff=missingPane*(1.-sheltered)*step(-10.7,vWP.z);
+          if (uRain*runoff > .01 && wetK > .05) for (int n = 0; n < 2; n++) { float fs = n == 0 ? 2.6 : 4.1; vec2 cq = vWP.xz * fs + float(n) * 13.7, ic = floor(cq); float ph = uTime * 1.35 + fract(sin(dot(ic, vec2(41.3, 17.9))) * 9871.3), ep = floor(ph), tt = fract(ph), h = fract(sin(dot(ic + ep * 3.1, vec2(12.99, 78.23))) * 43758.5), h2 = fract(h * 57.3); vec2 cc = (fract(cq) - .5 - (vec2(h, h2) - .5) * .45) / fs; float rr = length(cc), w = rr - tt * .20;
             rip += cc / (rr + .004) * sin(w * 150.) * exp(-abs(w) * 55.) * (1. - tt) * step(1. - uRain * .75, fract(h * 91.7)) * .050 * wetK / (1. + dist * .22); }
+          if(wetK>0.05){
+            // Damped circular waves from the last five steps or landings.
+            for(int j=0;j<5;j++) {
+              vec4 drop=uWake[j];
+              float ageS=uTime-drop.z;
+              if(ageS<0. || ageS>1.8)continue;
+              vec2 v=vWP.xz-drop.xy;
+              float d=length(v), front=d-.1-1.55*ageS;
+              float envelope=exp(-19.*abs(front)-1.9*ageS);
+              rip += v/(d+.055) * cos(64.*front) * envelope * .18 * wetK * drop.w;
+            }
+            vec2 fetch = vWP.xz*vec2(.09,.30)+vec2(.15,-.065)*uTime;
+            vec3 chop=texture2D(uNoise,fetch).rgb;
+            float gust=.6+.4*sin(uTime*.86+vWP.x*.3);
+            rip += (chop.rg-.5)*.045*wetK*gust*uRain*runoff;
+          }
           float lod = mix(mix(3.4, 1.6, smoothstep(1., 16., dist)) + texRough * 1.4, .3, wetK), bl = (1. - wetK) * .010; vec3 rf = vec3(0.);
           for (int i = 0; i < 4; i++) { float o = float(i) - 1.5; rf += textureLod(uMirror, suv + rip + vec2(fract(o * .77) * .5 - .25, o) * bl + (1. - wetK) * (normal.xy - N0.xy) * .03, lod).rgb; }
           rf /= 4.; float k = max(polish * (.12 + .88 * fr), wetK * (.13 + .87 * pow(fr, .85)));
