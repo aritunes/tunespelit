@@ -9,49 +9,91 @@
 <link rel="stylesheet" href="launcher.css">
 <style>
 .hero-art{object-position:68% 50%}.hero:after{background:linear-gradient(90deg,rgba(8,12,17,.92),rgba(8,12,17,.58) 34%,transparent 75%),linear-gradient(0deg,#090b10bb,transparent 58%)}
-.preview{color:#ffdcab;border-color:#e4b579}.library{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.entry{max-width:none}.copy{padding-right:16px}
+.preview{color:#ffdcab;border-color:#e4b579}.library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.entry{max-width:none}.copy{padding-right:16px}
 @media(min-width:761px) and (max-width:1180px){.library{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.library{grid-template-columns:1fr}.hero:after{background:linear-gradient(0deg,#0d1014 0%,rgba(13,16,20,.91) 38%,transparent 84%)}.hero-art{object-position:56% 0;height:67%}.art-label{display:none}.summary{max-width:330px}.actions{gap:9px}.secondary,.play{font-size:13px;padding:12px}.caption{font-size:10px}.hero{min-height:610px}}
+dialog{width:min(94vw,calc((100dvh - 105px)*1.7778),1440px);background:#101215;color:var(--paper);border:1px solid var(--line);padding:0}
+dialog::backdrop{background:#05080bea}dialog video,.compare{width:100%;aspect-ratio:16/9;display:block}
+dialog [hidden]{display:none}.filmbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:8px;flex-wrap:wrap}
+.filmbar button{font:600 14px system-ui;border:none;background:none;cursor:pointer;color:var(--accent);padding:7px}.filmbar button:hover{text-decoration:underline}
+.filmbar strong{font:600 12px monospace;letter-spacing:.08em}.compare{position:relative;overflow:hidden;--p:50%}
+.compare img,.compare input{position:absolute;inset:0;width:100%;height:100%;margin:0}.compare img+img{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+.compare input{opacity:0;cursor:ew-resize}.compare:focus-within{outline:2px solid #fff;outline-offset:-3px}
+.compare i{position:absolute;left:var(--p);width:2px;height:100%;background:#ffefd6;pointer-events:none}
+.compare i:before{content:'↔';position:absolute;top:50%;transform:translate(-50%,-50%);background:var(--accent);color:#161413;border-radius:100%;font:24px/42px sans-serif;width:42px;text-align:center}
+.compare b{position:absolute;top:5%;left:3%;font:600 14px monospace;padding:7px 12px;background:#111b}.compare b+b{left:auto;right:3%}
+@media(max-width:600px){.filmbar strong{display:none}.actions{gap:7px}.play,.secondary{padding:10px 9px}}
 </style>
 </head>
 <body>
 <header class="bar"><a class="brand" href="./" aria-label="AriTunes Playlab home"><span class="mark" aria-hidden="true">A</span><span>ARITUNES<small>PLAYLAB</small></span></a><span class="status"><i></i> BROWSER BUILDS</span></header>
 <main id="hope">
 <section class="hero" aria-labelledby="name">
-<img class="hero-art" src="assets/hopetest-atrium.jpg" width="1600" height="900" alt="">
+<img class="hero-art" src="assets/hopetest-sunset12.jpg" width="1920" height="1080" alt="">
 <div class="copy">
 <p class="eyebrow"><span>01</span> &nbsp; FEATURED BUILD</p>
 <h1 id="name">Hope<em>Test</em></h1>
-<p class="subtitle">THE FIRST LIGHT</p>
+<p class="subtitle">THE LAST LIGHT</p>
 <p class="summary">The last sunset of 2060. You have one panel and two rooms to protect. Return 220 years later and see what survived.</p>
 <div class="actions">
-<a class="play" href="HopeTest/HOPE.html?build=010"><span aria-hidden="true">▶</span> Play v0.10</a>
-<a class="secondary preview" href="HopeTest/v011/">Try v0.11</a>
-<a class="secondary" href="HopeTest/HOPE.html?build=010&q=low">Fast mode</a>
+<a class="play" href="HopeTest/v012/"><span aria-hidden="true">▶</span> Play v0.12</a>
+<a class="secondary preview" id="watch" href="assets/hopetest-v012.mp4">Watch trailer</a>
+<a class="secondary" href="HopeTest/v012/?q=low">Fast mode</a>
 </div>
-<p class="caption">Sharez HOPE v0.10 by mbace1 <b>·</b> AriTunes build</p>
+<p class="caption">AriTunes v0.12 <b>·</b> Based on Sharez HOPE v0.10 by mbace1</p>
 </div>
 <span class="art-label">IN GAME &nbsp; / &nbsp; WELCOME ATRIUM &nbsp; · &nbsp; 2060</span>
 </section>
 <section class="catalog" aria-labelledby="catalog">
-<div class="section-title"><h2 id="catalog">Game library</h2><span>03 BUILDS</span></div>
+<div class="section-title"><h2 id="catalog">Game library</h2><span>04 BUILDS</span></div>
 <div class="library">
-<a class="entry" href="HopeTest/HOPE.html?build=010">
-<img src="assets/hopetest-atrium.jpg" width="1600" height="900" alt="">
-<div><span>01 / FEATURED</span><strong>HopeTest</strong><small>HOPE v0.10 · AriTunes edition · based on Sharez by mbace1</small></div>
-<b aria-hidden="true">↗</b>
+<a class="entry" href="HopeTest/v012/">
+<img src="assets/hopetest-rain12.jpg" width="1920" height="1080" alt="">
+<div><span>01 / FEATURED</span><strong>HopeTest v0.12</strong><small>Explore both eras · Move the cart through water, control the draft and restore light</small></div><b aria-hidden="true">↗</b>
 </a>
 <a class="entry" href="HopeTest/v011/">
-<img src="assets/hopetest-storm.jpg" width="1600" height="900" alt="">
-<div><span>02 / PREVIEW</span><strong>HopeTest v0.11</strong><small>Storm in the atrium · Volumetric mist and interactive puddles</small></div>
+<img src="assets/hopetest-storm.jpg" width="1920" height="1080" alt="">
+<div><span>02 / PREVIOUS BUILD</span><strong>HopeTest v0.11</strong><small>Storm in the atrium · Volumetric mist and interactive puddles</small></div>
 <b aria-hidden="true">↗</b>
 </a>
+<a class="entry" href="HopeTest/HOPE.html?build=010">
+<img src="assets/hopetest-atrium.jpg" width="1920" height="1080" alt="">
+<div><span>03 / ORIGINAL RELEASE</span><strong>HopeTest</strong><small>HOPE v0.10 · AriTunes edition · based on Sharez by mbace1</small></div>
+<b aria-hidden="true">↗</b>
+</a>
+
 <a class="entry" href="hope/prototype/index.html">
 <img src="assets/hope-landing.webp" width="420" height="236" alt="">
-<div><span>03 / EARLY PROTOTYPE</span><strong>HOPE 2060: First Light</strong><small>The original AriTunes prototype · v0.1</small></div>
+<div><span>04 / EARLY PROTOTYPE</span><strong>HOPE 2060: First Light</strong><small>The original AriTunes prototype · v0.1</small></div>
 <b aria-hidden="true">↗</b>
 </a>
 </div>
 </section>
 </main><footer><span>ARITUNES PLAYLAB</span><span>Made for playtesting</span></footer>
+<dialog id="film" aria-label="The Last Light, in-game footage">
+ <div class="filmbar"><strong>THE LAST LIGHT &nbsp; / &nbsp; 12 s</strong><button id="switchView">Compare 2060 and 2280</button><button id="exitFilm">Close ×</button></div>
+ <video id="reel" muted controls playsinline preload="none" poster="assets/hopetest-sunset12.jpg" aria-label="Silent gameplay trailer. The atrium changes from sunset to a rainstorm, then the desk lamp comes on." src="assets/hopetest-v012.mp4"></video>
+ <div class="compare" hidden>
+   <img src="assets/hopetest-rain12.jpg" alt="The flooded hall in 2280">
+   <img src="assets/hopetest-sunset12.jpg" alt="The same view in 2060">
+   <b>2060</b><b>2280</b><i></i>
+   <input type="range" min="0" max="100" value="50" aria-label="Reveal the 2060 atrium">
+ </div>
+</dialog>
+<script>
+const film=document.querySelector('#film'),reel=film.querySelector('video'),pair=film.querySelector('.compare'),toggle=film.querySelector('#switchView');
+function showReel(on){
+  reel.hidden=!on;pair.hidden=on;
+  toggle.textContent=on?'Compare 2060 and 2280':'Watch trailer';
+  if(on)reel.play().catch(()=>{});else reel.pause();
+}
+document.querySelector('#watch').onclick=e=>{
+  if(!film.showModal||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  e.preventDefault();film.showModal();showReel(true);
+};
+pair.querySelector('input').oninput=e=>pair.style.setProperty('--p',e.target.value+'%');
+toggle.onclick=()=>showReel(reel.hidden);
+document.querySelector('#exitFilm').onclick=()=>film.close();
+film.onclose=()=>{reel.pause();reel.currentTime=0};
+</script>
 </body></html>

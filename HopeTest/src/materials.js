@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 
 export const shared = {
+  uAtrium: {value:new THREE.Vector4()}, // sun, restored light, rainfall storage, exposed tiles
+  uTracks: {value:[new THREE.Vector4(),new THREE.Vector4(),new THREE.Vector4(),new THREE.Vector4()]},
   uWake: { value: Array.from({length:5},()=>new THREE.Vector4(0,0,-10,0)) },
   uAO: { value: null }, uAOOn: { value: 0 }, uAOSize: { value: new THREE.Vector2(2, 2) }, uNoise: { value: null }, uTime: { value: 0 },
   uMirror: { value: null }, uMirrorOn: { value: 0 }, uSunDir: { value: new THREE.Vector3(1, 0, 0) }, uSunCol: { value: new THREE.Color(0) }, uHaze: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
@@ -17,7 +19,12 @@ export const shared = {
 export const PLACES = { L1: 0, B1: 1, B2: 2, stairA: 3, stairB: 3, lift: 3, ext: 4, ship: 5, pod: 5 };
 
 export const FN = /* glsl */`
-  uniform vec4 uWake[5]; uniform sampler2D uAO; uniform float uAOOn; uniform vec2 uAOSize; uniform sampler2D uNoise, uSky, uMirror, uMossC, uMossN, uLitC, uLMA, uLMB; uniform vec3 uSunDir, uSunCol, uLit[36]; uniform float uMist, uHaze, uFogN, uTime, uAge, uDamp, uAgeK, uMossK, uMirrorK, uMirrorOn, uLMOn, uWear, uCheap, uRain; uniform vec2 uRes, uCutY; uniform vec4 uCut;
+  uniform vec4 uAtrium, uTracks[4], uWake[5]; uniform sampler2D uAO; uniform float uAOOn; uniform vec2 uAOSize; uniform sampler2D uNoise, uSky, uMirror, uMossC, uMossN, uLitC, uLMA, uLMB; uniform vec3 uSunDir, uSunCol, uLit[36]; uniform float uMist, uHaze, uFogN, uTime, uAge, uDamp, uAgeK, uMossK, uMirrorK, uMirrorOn, uLMOn, uWear, uCheap, uRain; uniform vec2 uRes, uCutY; uniform vec4 uCut;
+  vec3 atriumTrace(vec3 p){
+    vec2 texel=1./vec2(textureSize(uLMA,0));
+    vec2 uv=clamp(vec2(p.x/25.,1.+p.z/14.)*vec2(800.,448.),vec2(.5),vec2(799.5,447.5))*texel;
+    return vec3(texture2D(uLMA,uv).a,texture2D(uLMA,uv+vec2(800.*texel.x,0.)).a,texture2D(uLMB,uv).a);
+  }
   varying vec3 vMin3, vMax3, vWP, vWN; varying vec4 vE; varying vec3 vLM; float gAO, gWet, gMoss, gRough, gLit; vec3 gN;
   // two directions along the surface in which u and v grow, from how they change across the screen
   mat3 frameOf(vec3 N, vec3 p, vec2 uv) { vec3 px = dFdx(p), py = dFdy(p); vec2 ux = dFdx(uv), uy = dFdy(uv); vec3 a = cross(py, N), b = cross(N, px); vec3 T = a * ux.x + b * uy.x, B = a * ux.y + b * uy.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); return mat3(T * k, B * k, N); }
@@ -102,6 +109,13 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
       // analytic occlusion: every room knows its own corners
       vec3 dEdge = min(vWP - vMin3, vMax3 - vWP);
       vec3 occ = 1. - .5 * exp(-max(dEdge, 0.) / .45) * (1. - an);
+      float hall = step(.03,vWP.x)*step(vWP.x,25.12)*step(-14.05,vWP.z)*step(vWP.z,.02)*step(-.06,vWP.y)*step(vWP.y,8.05);
+      float paving = hall*up*step(vWP.y,.045);
+      float terraceSeam=0., stoneRelief=0., dripMask=0.;
+      vec2 tiles = vWP.xz;
+      vec2 tileID=floor(tiles);
+      vec2 bevel=abs(fract(tiles+.5)-.5);
+      vec2 aa=clamp(fwidth(tiles),vec2(.0001),vec2(.05));
       gAO = occ.x * occ.y * occ.z; bool lm = uLMOn > .5 && vLM.x > 0.;
       #ifndef ROCKY
         float lowWall = (1. - up) * exp(-max(vWP.y - vMin3.y, 0.) / 1.1);
@@ -109,6 +123,20 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.35, .5, .15))) * vec3(1.02, .93, .80) * .82, age * uGrey * (.7 + .5 * n1.g));
         float grime = clamp(streak * .9 + (n1.r - .35) * .9 + lowWall * .5 + (1. - gAO) * .8, 0., 1.);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(vec3(.66, .60, .50), vec3(.26, .27, .21), n2.b), age * grime * .85);
+        // Water follows the vertical grain below the broken glazing. The salt tide
+        // line and the black damp band have different roughness and normal response.
+        if (hall>.5 && age>.25 && up<.2 && uCheap<.5) {
+          vec3 mineral=texture2D(uNoise,wuv*vec2(1.43,.107)).rgb;
+          float rivulet=smoothstep(.48,.73,mineral.r*.62+mineral.g*.38+(n1.g-.5)*.42);
+          float base=1.-smoothstep(.0,.51,vWP.y+(mineral.b-.5)*.42);
+          float salt=1.-smoothstep(.008,.04,abs(vWP.y-.205-(mineral.b-.5)*.24));
+          float crust=smoothstep(.41,.70,fine+.25*(n2.r-.45));
+          diffuseColor.rgb*=1.-.49*rivulet-.2*base;
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.118,.135,.041)*(.4+fine),base*crust*.78);
+          diffuseColor.rgb+=vec3(.16,.131,.084)*(.55*salt+.21*rivulet)*crust;
+          gRough=mix(gRough,.27,rivulet*.83*uRain);
+          gN=normalize(gN+mat3(viewMatrix)*vec3(mineral.g-.5,0.,mineral.b-.5)*.23*(crust+base));
+        }
         // leaves and dirt blow into the corners
         if (uCheap < .5) { float lit = age * up * uDamp * uMossK * smoothstep(.50, .74, n1.a * .35 + n2.g * .30 + (1. - gAO) * .55 + n1.r * .28); vec3 lc = texture2D(uLitC, wuv / 1.6).rgb; lit *= smoothstep(.10, .22, dot(lc, vec3(.33)) + (lit - .5) * .5);
         diffuseColor.rgb = mix(diffuseColor.rgb, lc * .8, lit); gRough = mix(gRough, .9, lit);
@@ -117,7 +145,28 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
         gMoss = age * uDamp * uMossK * smoothstep(.565, .625, mw); float rim = smoothstep(.50, .57, mw) * age * uDamp * uMossK;
         gWet = up * uDamp * age * smoothstep(.40, .34, n1.b * .75 + n2.b * .25) * .8;
         #ifdef MIRROR
-          gWet = up * uDamp * age * smoothstep(.505 + uRain * .06, .470 + uRain * .06, n1.b * .8 + n2.b * .2 + (fine - .5) * .015); gMoss *= 1. - gWet;
+          gWet = up * uDamp * age * smoothstep(.505 + uRain * .06, .470 + uRain * .06, n1.b * .8 + n2.b * .2 + (fine - .5) * .015); if (paving>.5) {
+            // Mortar sits below the tile crests. Drains cut a shallow fall into the slab.
+            vec2 distanceToGrout=smoothstep(vec2(.003),vec2(.008)+aa,bevel);
+            terraceSeam=1.-min(distanceToGrout.x,distanceToGrout.y);
+            float slabHash=fract(52.982*fract(dot(tileID,vec2(.06711056,.00583715))));
+            vec2 hair=texture2D(uNoise,vWP.xz*vec2(1.26,.55)).gb;
+            float crack=1.-smoothstep(0.,.004+aa.x*.55,abs(fract(tiles.x+tiles.y*.33+hair.g*.15)-.5));
+            crack*=age*smoothstep(.49,.69,n2.r)*smoothstep(.2,.45,hair.x);
+            stoneRelief=(mix(.17,.61,age)*terraceSeam+.68*crack);
+            diffuseColor.rgb*=mix(.9,1.14,slabHash)*(1.-stoneRelief);
+            vec2 lips=(1.-distanceToGrout)*sign(fract(tiles+.5)-.5);
+            gN=normalize(gN+mat3(viewMatrix)*vec3(lips.x,0.,lips.y)*.27);
+            vec2 roofID=floor(vWP.xz*vec2(.64,.57));
+            float roof=step(.30,fract(sin(dot(roofID,vec2(12.9,78.2)))*4375.5));
+            dripMask=roof*step(-10.7,vWP.z)*(1.-step(14.4,vWP.x)*step(vWP.x,19.)*step(vWP.z,-10.2));
+            float toDrain=min(length(vWP.xz-vec2(13.45,-3.5)),length(vWP.xz-vec2(21.45,-6.5)));
+            float fall=1.-smoothstep(.12,1.8,toDrain);
+            float pit=.35*n1.b+.31*n2.b+.15*hair.r+.19*slabHash;
+            float level=.438+uAtrium.z*(.066+.032*dripMask)-.128*fall+.022*sin(tiles.x*1.52+tiles.y*.45);
+            gWet=age*uDamp*(1.-smoothstep(level-.026,level+.022,pit+(fine-.5)*.082))*(1.-terraceSeam*.72);
+          }
+          gMoss *= 1. - gWet;
         #endif
         #ifdef MIRROR
           { float mud = age * uDamp * (.55 + .45 * smoothstep(.35, .7, n1.a * .5 + n2.g * .5)); diffuseColor.rgb *= mix(vec3(1.), vec3(.50, .46, .38), mud); }
@@ -125,7 +174,7 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
         gWet *= 1. - gMoss; diffuseColor.rgb *= 1. - rim * .45 * (1. - gMoss);
         if (gMoss > .003) { vec2 mn = texture2D(uMossN, wuv / .9).xy * 2. - 1.; vec3 mc = mT * mix(vec3(.75, .80, .62), vec3(1.35, 1.22, .70), clamp(n2.g * 1.2 + (fine - .5), 0., 1.)); diffuseColor.rgb = mix(diffuseColor.rgb, mc, gMoss); mat3 M = frameOf(N0, P0, wuv); gN = normalize(mix(gN, M * vec3(mn * .9, .75), gMoss)); }
         } diffuseColor.rgb *= mix(vec3(1.), vec3(.30, .32, .27), gWet); float damp = up * uDamp * age * smoothstep(.60, .505, n1.b * .8 + n2.b * .2 + (fine - .5) * .05) * (1. - gMoss); diffuseColor.rgb *= 1. - .52 * damp * (1. - gWet);
-        gN = normalize(mix(gN, N0, gWet)); gRough = mix(gRough, .92, max(gMoss, age * .55 * (1. - damp))); gRough = mix(gRough, .05, gWet);
+        gN = normalize(mix(gN, N0, gWet*.91)); gRough = mix(gRough, .92, max(gMoss, age * .55 * (1. - damp))); gRough = mix(gRough, .05, gWet);
       #endif`)
       .replace('#include <color_fragment>', `
       #ifndef TERRAIN
@@ -147,6 +196,32 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
         { float sh = shade(vViewPosition.z); vec3 b3 = bounce(sh, diffuseColor.rgb); reflectedLight.indirectDiffuse *= b3; reflectedLight.indirectSpecular *= mix(1., sh, .8); }
       #endif`)
       .replace('#include <opaque_fragment>', `
+      // Project the east facade along the actual sun vector. Broad penumbrae
+      // grow with distance from the glass. The existing atlas supplies bounce.
+      if (hall>.5) {
+        float run=max(0.,24.89-vWP.x);
+        vec2 face = vec2(-vWP.z,vWP.y)+run*vec2(-uSunDir.z,max(.132,uSunDir.y))/max(.43,uSunDir.x);
+        float pen=.012+.0057*run;
+        vec2 bars=abs(fract((face-vec2(1.,.58))/vec2(1.86,2.52)+.5)-.5)*vec2(1.86,2.52);
+        float pane=smoothstep(.037,.045+pen,bars.x)*smoothstep(.035,.058+pen,bars.y);
+        float border=smoothstep(.34,.58,face.x)*smoothstep(.46,.61,face.y)*(1.-smoothstep(7.52,7.72,face.y));
+        float reception=1.-smoothstep(.0,.6,abs(vWP.z+13.88));
+        float oakSun=reception*(.19+.44*smoothstep(-.4,.45,sin(vWP.x*1.53+vWP.y*.64)));
+        // The ray-traced data resolves the actual robot and counter silhouettes.
+        // At non-sunset sun angles, hand back to the dynamic shadow map.
+        vec3 rt=vec3(1.);
+        if(paving>.5)rt=atriumTrace(vWP);
+        float sunset=uAtrium.x*(1.-smoothstep(.008,.1,abs(uSunDir.y-.105)));
+        float lightMask=max(paving,oakSun)*border*uAtrium.x;
+        float sunVis=mix(1.,rt.g,sunset);
+        outgoingLight*=mix(.32,1.,rt.r)*mix(.53,1.,sunVis);
+        pane*=sunVis;
+        outgoingLight*=1.-lightMask*(1.-pane)*.68;
+        outgoingLight+=diffuseColor.rgb*lightMask*pane*vec3(1.05,.555,.24)*(.86+.68*gAO);
+        vec3 fromBulb=vec3(17.39,1.75,-10.90)-vWP;
+        float warmth=1./(.65+dot(fromBulb,fromBulb)*.48);
+        outgoingLight+=diffuseColor.rgb*vec3(1.65,.645,.122)*warmth*uAtrium.y*mix(.24,1.,rt.b)*(.86+.44*fine);
+      }
       #ifdef MIRROR
         if (uMirrorOn > .5 && up > .5) {
           vec2 suv = gl_FragCoord.xy / uRes; suv.y = 1. - suv.y; float dist = length(vViewPosition);
@@ -154,7 +229,7 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
           float polish = uMirrorK * (1. - age) * (1. - texRough * .9), wetK = gWet;
           vec2 rip = (texture2D(uNoise, vWP.xz * .5 + uTime * .012).rg - .5) * .014 * wetK / (1. + dist * .1);
           // drips from the roof: rings, in a few places, one after another
-          if (wetK > .1) { vec2 cq = vWP.xz * .42, ic = floor(cq); float h = fract(sin(dot(ic, vec2(12.99, 78.23))) * 43758.5), tt = fract(uTime * (.12 + .12 * h) + h * 7.); vec2 cc = (fract(cq) - .5 - (vec2(h, fract(h * 57.)) - .5) * .5) / .42; float rr = length(cc), w = rr - tt * 1.25;
+          if (wetK > .1 && (paving<.5 || dripMask>.5)) { vec2 cq = vWP.xz * .42, ic = floor(cq); float h = fract(sin(dot(ic, vec2(12.99, 78.23))) * 43758.5), tt = fract(uTime * (.12 + .12 * h) + h * 7.); vec2 cc = (fract(cq) - .5 - (vec2(h, fract(h * 57.)) - .5) * .5) / .42; float rr = length(cc), w = rr - tt * 1.25;
             rip += cc / (rr + .05) * sin(w * 38.) * exp(-abs(w) * 13.) * (1. - tt) * step(.5, h) * .022 * wetK; }
           // rain through the open roof: rings everywhere, small and quick
           vec2 panelCell=floor(vWP.xz * vec2(.64,.57));
@@ -163,7 +238,19 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
           float runoff=missingPane*(1.-sheltered)*step(-10.7,vWP.z);
           if (uRain*runoff > .01 && wetK > .05) for (int n = 0; n < 2; n++) { float fs = n == 0 ? 2.6 : 4.1; vec2 cq = vWP.xz * fs + float(n) * 13.7, ic = floor(cq); float ph = uTime * 1.35 + fract(sin(dot(ic, vec2(41.3, 17.9))) * 9871.3), ep = floor(ph), tt = fract(ph), h = fract(sin(dot(ic + ep * 3.1, vec2(12.99, 78.23))) * 43758.5), h2 = fract(h * 57.3); vec2 cc = (fract(cq) - .5 - (vec2(h, h2) - .5) * .45) / fs; float rr = length(cc), w = rr - tt * .20;
             rip += cc / (rr + .004) * sin(w * 150.) * exp(-abs(w) * 55.) * (1. - tt) * step(1. - uRain * .75, fract(h * 91.7)) * .050 * wetK / (1. + dist * .22); }
+          float splash=0.;
           if(wetK>0.05){
+            // Push a low bow wave out from both wheels. Footfalls remain circular.
+            for(int j=0;j<4;j++) {
+              vec4 track=uTracks[j];
+              float life=uTime-track.z;
+              if(track.w<=0. || life<0. || life>1.3) continue;
+              vec2 v=vWP.xz-track.xy;
+              float r=length(v),x=r-.04-.93*life;
+              float wv=cos(x*57.)*exp(-abs(x)*16.-life*1.55);
+              rip+=v/(r+.04)*wv*.116*track.w*wetK;
+              splash+=abs(wv)*track.w*.11;
+            }
             // Damped circular waves from the last five steps or landings.
             for(int j=0;j<5;j++) {
               vec4 drop=uWake[j];
@@ -172,17 +259,38 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
               vec2 v=vWP.xz-drop.xy;
               float d=length(v), front=d-.1-1.55*ageS;
               float envelope=exp(-19.*abs(front)-1.9*ageS);
+              splash+=envelope*.22*drop.w;
               rip += v/(d+.055) * cos(64.*front) * envelope * .18 * wetK * drop.w;
             }
             vec2 fetch = vWP.xz*vec2(.09,.30)+vec2(.15,-.065)*uTime;
             vec3 chop=texture2D(uNoise,fetch).rgb;
             float gust=.6+.4*sin(uTime*.86+vWP.x*.3);
-            rip += (chop.rg-.5)*.045*wetK*gust*uRain*runoff;
+            splash+=smoothstep(.002,.016,length(rip))*.056;
+            rip += (chop.rg-.5)*.023*wetK*gust*uRain*runoff;
           }
           float lod = mix(mix(3.4, 1.6, smoothstep(1., 16., dist)) + texRough * 1.4, .3, wetK), bl = (1. - wetK) * .010; vec3 rf = vec3(0.);
           for (int i = 0; i < 4; i++) { float o = float(i) - 1.5; rf += textureLod(uMirror, suv + rip + vec2(fract(o * .77) * .5 - .25, o) * bl + (1. - wetK) * (normal.xy - N0.xy) * .03, lod).rgb; }
           rf /= 4.; float k = max(polish * (.12 + .88 * fr), wetK * (.13 + .87 * pow(fr, .85)));
           outgoingLight = mix(outgoingLight, rf, clamp(k, 0., .95));
+          if (paving>.5) {
+            // Local highlights have to break at the mortar and follow the moving water.
+            vec3 ray=normalize(vWP-cameraPosition);
+            vec3 reflected=reflect(ray,normalize(vec3(rip.x*1.45,1.,rip.y*1.7)));
+            vec3 amber=vec3(1.,.39,.068);
+            vec3 dl=vec3(17.39,1.75,-10.90)-vWP;
+            float nearLamp=max(0.,dot(normalize(dl),reflected));
+            float pillar=smoothstep(.15,.55,nearLamp)*exp(-abs(normalize(dl).x*reflected.z-normalize(dl).z*reflected.x)*21.);
+            float sparkle=.17+smoothstep(.44,.67,texture2D(uNoise,vWP.xz*vec2(1.9,7.5)+rip).r)*1.3;
+            float amberPath=(pow(nearLamp,92.)*1.9+.38*pillar)*sparkle;
+            outgoingLight+=amber*amberPath*uAtrium.y*wetK;
+            outgoingLight+=vec3(.31,.445,.53)*splash*wetK;
+            vec3 tr=atriumTrace(vWP);
+            outgoingLight*=mix(.59,1.,tr.r);
+            outgoingLight*=1.-.48*stoneRelief;
+            vec3 sundir=normalize(uSunDir);
+            float ribbon=pow(max(0.,dot(sundir,reflected)),38.);
+            outgoingLight+=vec3(1.,.56,.20)*uAtrium.x*tr.g*ribbon*(.155+.32*fine)*(1.-stoneRelief);
+          }
         }
       #endif
       #include <opaque_fragment>`)

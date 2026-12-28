@@ -1,37 +1,40 @@
 import * as T from 'three';
+import { makeDrift } from './drift.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 // The Atrium has a wall of broken glazing facing east. Integrate along the
 // view ray only up to the nearest opaque surface, in scene-linear light.
 export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
   const max = opts.quality === 'max';
+  const mist=makeDrift();
   const uniforms = {
+    uDraft:{value:mist.map},
     tDiffuse: {value:null}, uDepth:{value:null}, uNear:{value:camera.near}, uNoise:shared.uNoise,
     uEye:{value:camera.position}, uCam:{value:camera.matrixWorld},
     uTan:{value:new T.Vector2()}, uSun:{value:new T.Vector3()},
     uLight:{value:new T.Color()}, uShadow:{value:null},
     uMatrix:{value:sun.shadow.matrix}, uT:shared.uTime,
-    uRain:{value:0}, uRepair:{value:0}, uFuture:{value:0}, uHand:{value:0},
+    uShow:{value:0}, uRain:{value:0}, uRepair:{value:0}, uFuture:{value:0}, uHand:{value:0},
   };
-  const shader=new ShaderPass({
+  const march=new ShaderPass({
     uniforms,
     vertexShader:`varying vec2 vUv;
     void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:`varying vec2 vUv;
-    uniform sampler2D tDiffuse, uDepth,uNoise;
+    uniform sampler2D uDraft, uDepth,uNoise;
     uniform highp sampler2DShadow uShadow;
     uniform mat4 uMatrix,uCam;
     uniform vec3 uEye,uSun,uLight;
     uniform vec2 uTan;
-    uniform float uNear,uT,uRain,uRepair,uFuture,uHand;
-    const int taps = ${max?22:12};
+    uniform float uNear,uT,uRain,uRepair,uFuture,uHand,uShow;
+    const int taps = ${max?28:14};
     float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
     float visibility(vec3 p){
       vec3 uv=(uMatrix*vec4(p,1.)).xyz;
       return texture(uShadow,uv-vec3(0.,0.,.00024));
     }
     void main(){
-      vec3 original=texture2D(tDiffuse,vUv).rgb;
+
       vec3 vecToPixel=mat3(uCam)*vec3((vUv*2.-1.)*uTan,-1.);
       vec3 rd=normalize(vecToPixel);
       float depth=uNear/max(.000001,1.-texture2D(uDepth,vUv).r);
@@ -55,14 +58,36 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
         float whorl=textureLod(uNoise,st*.147+n.rb*.2+vec2(0.,p.y*.182),0.).g;
         float edge=smoothstep(8.,25.,p.x);
         float rolling=smoothstep(.29,.75,n.r*.6+whorl*.4);
-        float floorFog=exp(-max(.0,p.y-.04)*(1.6+1.6*n.b));
-        float low=rolling*floorFog*(.26+.74*edge)*uFuture*(.02+.155*uRain);
-        float haze=(.004+uRain*.008)*(.46+.95*n.b);
+        float floorFog=exp(-max(.0,p.y-.04)*(1.12+1.45*n.b));
+        float draft=textureLod(uDraft,vec2(p.x/25.,-p.z/14.),0.).r;
+        float low=rolling*(.24+1.3*draft)*floorFog*(.26+.74*edge)*uFuture*(.025+.365*uRain);
+        float haze=(.0048+uRain*.006)*(.46+.95*n.b);
         float density=(haze+low)*bounds;
         float tau=1.-exp(-density*stride);
-        vec3 ambient=mix(vec3(.16,.18,.22),vec3(.145,.213,.274),uFuture);
+        vec3 ambient=mix(vec3(.16,.18,.22),vec3(.131,.162,.188),uFuture);
         vec3 tint=ambient*mix(.24,1.02,edge);
-        tint+=uLight*vis*(.26+.79*phase)*(.63+.65*rolling);
+        // Project each scattering point onto the east glass. The uprights
+        // and panes interrupt the sunlight in space as well as on the tiles.
+        float run=max(0.,24.89-p.x);
+        vec2 face=vec2(-p.z,p.y)+run*vec2(-uSun.z,uSun.y)/max(.4,uSun.x);
+        vec2 gaps=abs(fract((face-vec2(1.,.58))/vec2(1.86,2.52)+.5)-.5)*vec2(1.86,2.52);
+        float opening=smoothstep(.03,.16,gaps.x)*smoothstep(.03,.14,gaps.y);
+        float beam=smoothstep(.42,.64,face.y)*(1.-smoothstep(7.5,7.8,face.y))*opening;
+        float dust=(.25+rolling*1.35);
+        tint+=uLight*vis*(.13+beam*(.78+1.83*phase))*dust;
+        // Narrow show lights go dark with exhibit power. In the later era
+        // broken roof panels admit a broad, cool shaft over the fallen robot.
+        float drop=max(0.,5.35-p.y);
+        vec2 spot=vec2(p.x-20.24-.087*drop,min(abs(p.z+8.6),abs(p.z+3.9)));
+        float spotEdge=1.-smoothstep(.075+.13*drop,.17+.28*drop,length(spot));
+        tint+=vec3(3.,2.52,1.58)*spotEdge*uShow*smoothstep(.0,.28,drop)*dust;
+        vec2 hole=p.xz-vec2(19.05+.51*p.y,-8.4+.12*p.y);
+        float shaft=1.-smoothstep(.35,1.04+.072*p.y,length(hole)+.22*(whorl-.5));
+        float rift=smoothstep(.02,.48,p.y)*shaft*rolling;
+        tint+=vec3(.39,.75,1.07)*rift*uFuture*(1.9+uRain*2.7);
+        // Bounce in the low mist leads the eye toward the repaired desk.
+        vec3 toDesk=vec3(17.39,1.57,-10.54)-p;
+        tint+=uRepair*vec3(1.,.38,.074)*3.1/(.4+dot(toDesk,toDesk));
         tint+=vec3(.88,.77,.56)*hand*1.05/(1.+.17*d*d);
         L+=through*tint*tau;
         through*=1.-tau;
@@ -80,27 +105,76 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
             float cone=smoothstep(.64,.94,dot(normalize(q),normalize(vec3(-.4,-1.,.04))));
             glow+=h*cone*smoothstep(-.73,-.60,q.y)/(.175+dot(q,q));
           }
-          L+=through*vec3(1.,.50,.174)*glow*uRepair*(.022+.048*uRain);
+          L+=through*vec3(1.,.422,.089)*glow*uRepair*(.05+.068*uRain);
         }
       }
-      gl_FragColor=vec4(original*through+L,1.);
+      gl_FragColor=vec4(L,through);
     }`
   });
   // ShaderPass clones its uniforms by default. Share live GPU textures here.
-  shader.material.uniforms=shader.uniforms=uniforms;
+  march.material.uniforms=march.uniforms=uniforms;
+  const volume=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false});
+  let scale=max?.62:.5;
+  // Filter scattered light and transmittance according to relative depth.
+  // Opaque foreground edges stay at the full resolution of the main view.
+  const shader=new ShaderPass({
+    uniforms:{tDiffuse:{value:null},tFog:{value:null},uDepth:{value:null},uSize:{value:new T.Vector2()}},
+    vertexShader:march.material.vertexShader,
+    fragmentShader:`varying vec2 vUv;
+    uniform sampler2D tDiffuse,tFog,uDepth;
+    uniform vec2 uSize;
+    void main(){
+      vec2 pc=vUv*uSize-.5, f=fract(pc);
+      float z=1.-texture2D(uDepth,vUv).r;
+      float wt=0.;vec4 sum=vec4(0.);
+      for(int i=0;i<4;i++){
+        vec2 s=vec2(float(i%2),float(i/2));
+        vec2 st=(floor(pc)+s+.5)/uSize;
+        vec2 m=1.-abs(f-s);
+        float diff=abs((1.-texture2D(uDepth,st).r)-z);
+        float k=m.x*m.y/(1.+120.*diff/max(.0001,z));
+        wt+=k;sum+=texture2D(tFog,st)*k;
+      }
+      vec4 fog=sum/max(.0000001,wt);
+      gl_FragColor=vec4(texture2D(tDiffuse,vUv).rgb*fog.a+fog.rgb,1.);
+    }`
+  });
+  const composite=shader.render.bind(shader);
+  shader.render=(renderer,out,src,dt,mask)=>{
+    volume.setSize(Math.ceil(src.width*scale),Math.ceil(src.height*scale));
+    march.render(renderer,volume,src,dt,false);
+    shader.uniforms.uSize.value.set(volume.width,volume.height);
+    shader.uniforms.tFog.value=volume.texture;
+    shader.uniforms.uDepth.value=src.depthTexture;
+    composite(renderer,out,src,dt,mask);
+  };
   shader.enabled=false;
   const task=new T.SpotLight(0xffc583,0,4,.86,.54,1.7);
   task.position.set(17.385,1.74,-10.90);task.target.position.set(17.10,1.05,-10.81);
   scene.add(task,task.target);
+  const exhibits=[8.6,3.9].map(y=>{
+    const spot=new T.SpotLight(0xffebc3,0,7,.34,.72,1.64);
+    spot.position.set(20.24,5.30,-y);
+    spot.target.position.set(y===8.6?20.6:21.2,.43,-y);
+    scene.add(spot,spot.target);
+    return spot;
+  });
+  const skylight=new T.SpotLight(0xa6dcff,0,10,.26,.81,1.48);
+  skylight.position.set(22.64,7.15,-7.55);skylight.target.position.set(19.04,.05,-8.4);
+  scene.add(skylight,skylight.target);
   let on=true;
   addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)on=!on});
-  function update(zone,state,mood,dir,head,depth){
+  function update(zone,state,mood,dir,head,depth,dt,fan){
     uniforms.uDepth.value=depth;
     uniforms.uNear.value=camera.near;
     shader.enabled=!!(on && sun.shadow.map?.depthTexture && shared.uAOOn.value && zone==='atrium');
     const active=state.era===2280 && state.atriumLit && on && W.groups.L1.visible;
-    task.intensity=active?2.35*W.circuits.lamp.out:0;
+    uniforms.uShow.value=on && W.groups.L1.visible && state.era===2060 ? W.circuits.exhibits.out||0:0;
+    for(const light of exhibits) light.intensity=uniforms.uShow.value*19.;
+    skylight.intensity=on && state.era===2280 && W.groups.L1.visible ? 26*mood.rain:0;
+    task.intensity=active?3.85*W.circuits.lamp.out:0;
     if(!shader.enabled)return;
+    mist.update(dt,state.era,W.doors['atrium-terrace'].open,active && fan?W.circuits.lamp.out:0);
     const ty=Math.tan(camera.fov*Math.PI/360)/camera.zoom;
     uniforms.uShadow.value=sun.shadow.map.depthTexture;
     uniforms.uTan.value.set(ty*camera.aspect,ty);
@@ -111,5 +185,5 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
     uniforms.uHand.value=head;
     uniforms.uFuture.value=+(state.era===2280);
   }
-  return {shader,update};
+  return {shader,update, mist, setScale:k=>{scale=(max?.62:.5)*k},get scale(){return scale}};
 }

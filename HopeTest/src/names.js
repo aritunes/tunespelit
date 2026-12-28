@@ -4,5 +4,5 @@ export const TITLE = 'HOPE';
 export const CAMPUS = 'HOPE';
 export const CAMPUS_LINES = ['ROBOTICS', 'RESEARCH', '& SHOWCASE', 'CAMPUS'];
 export const CHAPTER = 'The First Light';
-export const SAVE_KEY = 'aritunes.hopetest.v011.save.v1';
-export const OPT_KEY = 'aritunes.hopetest.v011.options.v1';
+export const SAVE_KEY = 'aritunes.hopetest.v012.save.v1';
+export const OPT_KEY = 'aritunes.hopetest.v012.options.v1';

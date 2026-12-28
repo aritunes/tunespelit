@@ -9,7 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { makeSurfaces } from './textures.js';
 import { quality } from './quality.js';
 import { shared, SHEET } from './materials.js';
-import { LM } from './assets.js';
+import { LM, IMG } from './assets.js';
 import { makeSky, MOODS, cloneMood, lerpMood } from './sky.js';
 import { makeWorld } from './world.js';
 import { Player, Solids, EYE } from './player.js';
@@ -35,6 +35,21 @@ document.querySelector('#title h1').textContent = TITLE;
 const canvas = $('view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(opts.fov, 1, 0.06, 40000); camera.rotation.order = 'YXZ'; scene.add(camera); scene.fog = new THREE.FogExp2(0x888888, 0.002);
+// The regular lightmaps only use RGB. Keep the ray-traced maps in
+// spare alpha so the full material stays within 16 WebGL texture units.
+for(const year of [2060,2280]){
+  const img=IMG['trace'+year], w=img.width, h=img.height;
+  const {w:stride,h:height,out}=LM[year];
+  if(2*w>stride || h>height) throw Error('Light map atlas is too small');
+  const g=new OffscreenCanvas(w,h).getContext('2d',{willReadFrequently:true});
+  g.drawImage(img,0,0);
+  const bytes=g.getImageData(0,0,w,h).data;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=4*(y*w+x),o=4*(y*stride+x)+3;
+    out[0][o]=bytes[i]; out[0][o+4*w]=bytes[i+1]; out[1][o]=bytes[i+2];
+  }
+  img.close();
+}
 const S = makeSurfaces(); shared.uNoise.value = S.noise; shared.uMossC.value = S.moss.map; shared.uMossN.value = S.moss.normal; shared.uLitC.value = S.litter.map;
 const sky = makeSky(S, opts.quality === 'low' ? { mapW: 1024, steps: 12 } : {}); scene.add(sky.far); shared.uSky.value = sky.rt.texture; const shoreMap = ground => { const N = 256, d = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) d[(j * N + i) * 4] = Math.max(0, Math.min(255, (ground(-40 + (i + 0.5) / N * 720, -470 + (j + 0.5) / N * 800) + 90) / 40 * 255)); const t = new THREE.DataTexture(d, N, N); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; sky.u.uShore.value = t; };
 const W = makeWorld(scene, S), solids = Object.assign(new Solids(W.solids), { land: CO }), player = new Player(solids), audio = makeAudio(opts), ui = makeUI(opts, audio), input = makeInput(canvas, opts); shoreMap(W.ground);
@@ -92,18 +107,24 @@ const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset
 function wallsFirst(cam) { const bg = scene.background, fog = scene.fog; scene.overrideMaterial = depthOnly; scene.background = null; scene.fog = null; cam.layers.set(1); const a = renderer.autoClear; renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = a; scene.overrideMaterial = null; scene.background = bg; scene.fog = fog; cam.layers.set(0); }
 const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthTexture: shade ? new THREE.DepthTexture(8,8,THREE.UnsignedIntType) : null, samples: opts.quality === "low" ? 0 : +(Q.get("aa") || 4) })); const view = new RenderPass(scene, camera); comp.addPass(view); const weather = shade ? makeAtmosphere(scene, shared, sun, camera, opts, W) : null; if(weather) comp.addPass(weather.shader); const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.20, 0.55, 1.15); bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('65504.0', '8.0').replace('float alpha = smoothstep(', 'vec2 eg = min( vUv, 1.0 - vUv ); float alpha = smoothstep( 0.0, 0.12, min( eg.x, eg.y ) ) * smoothstep('); /* one hot pixel may not light the room, and a glow fades before its source leaves the picture */ if (opts.quality !== 'low') comp.addPass(bloom); comp.addPass(new OutputPass());
 view.clear = false; { const was = view.render; view.render = function (r, w, rd, ...z) { r.setRenderTarget(rd); r.clear(); wallsFirst(camera); was.call(this, r, w, rd, ...z); }; }
-const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, era: { value: 0 }, asp: { value: 1 }, sun: { value: new THREE.Vector3() }, sunC: { value: new THREE.Color() } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D tDiffuse; uniform float t, era, asp; uniform vec3 sun, sunC; varying vec2 vUv; void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
+const grade = new ShaderPass({ uniforms: { hall:{value:0}, tDiffuse: { value: null }, t: { value: 0 }, era: { value: 0 }, asp: { value: 1 }, sun: { value: new THREE.Vector3() }, sunC: { value: new THREE.Color() } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D tDiffuse; uniform float t, era, asp, hall; uniform vec3 sun, sunC; varying vec2 vUv; void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
   if (sun.z > .004) { vec2 st = (sun.xy - vUv) / 22. * .82, p = vUv + st * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); float g = 0., w = 1.; for (int i = 0; i < 22; i++) { vec2 e = smoothstep(vec2(-.02), vec2(.06), p) * smoothstep(vec2(1.02), vec2(.94), p); vec3 q = texture2D(tDiffuse, clamp(p, 0., 1.)).rgb; g += smoothstep(.62, .98, dot(q, vec3(.35, .45, .2))) * w * e.x * e.y; w *= .955; p += st; }
     c += (1. - c) * sunC * g / 14. * sun.z; } vec2 q = (vUv - .5) * vec2(min(asp, 1.7) / 1.7, 1.); float l = dot(c, vec3(.3, .59, .11));
   c = mix(vec3(l), c, mix(.94, .96, era));
   // Amber highlights in 2060, neutral blacks and cool skylight in 2280.
   c *= mix(vec3(1.018, 1.025, .983), vec3(.986, 1.028, 1.055), era);
   c += (1. - smoothstep(.05,.46,l)) * vec3(.005,.010,.015); c = mix(c, c * mix(vec3(1.02, .985, .985), vec3(1.035, 1., .93), era), 1. - l); c = c * c * (3. - 2. * c) * .2 + c * .8; c *= 1. - smoothstep(.28, .82, length(q)) * .42; float n = fract(sin(dot(gl_FragCoord.xy + fract(t) * 91., vec2(12.9898, 78.233))) * 43758.5453) - .5; c += n * .007;
-  vec3 shadows = mix(vec3(.013,.023,.032),vec3(.007,.017,.024),era);
-  c = clamp((c - .34)*1.09+.34+shadows,0.,1.);
-  c = mix(c,vec3(dot(c,vec3(.25,.65,.1))),.06);
-  c *= mix(vec3(1.02,1.0,.965),vec3(.92,1.01,1.04),era); gl_FragColor = vec4(c, 1.); }` }); comp.addPass(grade);
-let W0 = 0, H0 = 0, res = 1; function resize(force) { const w = innerWidth, h = innerHeight; if (!force && w === W0 && h === H0) return; W0 = w; H0 = h; const pr = Math.min(devicePixelRatio || 1, opts.quality === 'low' ? (matchMedia('(pointer: coarse)').matches ? 1.6 : 1) : opts.quality === 'max' ? 2 : 1.75) * (opts.quality === 'low' ? 0.75 : 1) * res; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); comp.setPixelRatio(pr); comp.setSize(w, h); const scale = opts.quality === 'max' ? .75 : .5; mirrorRT.setSize(Math.ceil(w * pr * scale), Math.ceil(h * pr * scale)); renderer.getDrawingBufferSize(shared.uRes.value); shade?.setSize(shared.uRes.value.x, shared.uRes.value.y); grade.uniforms.asp.value = w / h; camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  vec3 baseColour=c;
+  vec3 shadows = mix(vec3(.013,.023,.032),vec3(.006,.008,.013),era);
+  c = clamp((c - .34)*1.145+.34+shadows,0.,1.);
+  c = mix(c,vec3(dot(c,vec3(.25,.65,.1))),mix(-.12,.132,era));
+  c *= mix(vec3(1.05,.99,.93),vec3(1.,1.,.992),era);
+  vec3 prior=clamp((baseColour-.34)*1.09+.34+mix(vec3(.013,.023,.032),vec3(.007,.017,.024),era),0.,1.);
+  prior=mix(prior,vec3(dot(prior,vec3(.25,.65,.1))),.06)*mix(vec3(1.02,1.,.965),vec3(.92,1.01,1.04),era);
+  c=mix(prior,c,hall); gl_FragColor = vec4(c, 1.); }` }); comp.addPass(grade);
+let W0 = 0, H0 = 0, res = 1, effectsScale=1; function resize(force) { const w = innerWidth, h = innerHeight; if (!force && w === W0 && h === H0) return; W0 = w; H0 = h; const dpr=Math.min(devicePixelRatio||1,Math.max(1,Math.sqrt((opts.quality==='max'?3686400:2073600)/(w*h))));
+  const pr = Math.min(dpr, opts.quality === 'low' ? (matchMedia('(pointer: coarse)').matches ? 1.6 : 1) : opts.quality === 'max' ? 2 : 1.75) * (opts.quality === 'low' ? 0.75 : 1) * res; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); comp.setPixelRatio(pr); comp.setSize(w, h); const scale = (opts.quality === 'max' ? .68 : .5)*effectsScale;
+  weather?.setScale(effectsScale); mirrorRT.setSize(Math.ceil(w * pr * scale), Math.ceil(h * pr * scale)); renderer.getDrawingBufferSize(shared.uRes.value); shade?.setSize(shared.uRes.value.x, shared.uRes.value.y); grade.uniforms.asp.value = w / h; camera.aspect = w / h; camera.updateProjectionMatrix(); }
 
 // ---------------------------------------------------------------- game
 let time = 0, playing = false, zone = 'atrium', shakeK = 0, zoomK = 0, held = 0, locked = null, safe = [8, 7, 0, 0], safeT = 0, focus = null, cut = null, falling = 0, back = '';
@@ -115,7 +136,20 @@ const G = { W, ui, audio, player, solids, sky, camera, opts, state: R.newState()
   askCommit() { const s = G.state, b = R.pendingBranch(s); $('cText').textContent = { WP: 'The closure panel is on the Workshop inlet. The Archive vent is open.', AR: 'The closure panel is on the Archive vent. The Workshop inlet is open.', NONE: 'The panel is still stowed. Continue with the essential kit secured?' }[b]; $('cBranch').textContent = { WP: 'Protect the Workshop', AR: 'Protect the Archive', NONE: 'Leave both open' }[b]; pause('commit'); },
   eraCut, endCard, keyName: () => KEY(), toSky() { setMood('dawn2280'); bakeEnv(); zone = 'coast'; cull(1); ambience(1); }, landing(skip) { ui.fade(1, 0.8); cut = { t: 16.2, n: 7, land: true, soft: !skip }; input.active = false; }, input, device: () => input.device, falling: () => falling > 0, recover(t) { if (!falling) { falling = 0.001; back = t; ui.fade(1, 0.35); } } };
 const feel = G.feel = makeFeel({ opts, input, audio, player, camera, scene });
-let stepCursor=0, stormRun=null;
+let stepCursor=0, stormRun=null, fan=true, storedWater=0, wheel=0, wheelAt=-1;
+function updateFloor(dt) {
+  const running=G.state.era===2280;
+  if(!running) storedWater=0;
+  else if(dt<=0) storedWater=mood.rain;
+  else storedWater+=(mood.rain-storedWater)*(1-Math.exp(-dt*(mood.rain>storedWater?.88:.11)));
+  if(!running||zone!=='atrium'||!player.cart||player.speed<.18||time-wheelAt<.14)return;
+  wheelAt=time;
+  const {x,y,yaw}=G.cart, dx=Math.sin(yaw)*.36,dy=Math.cos(yaw)*.36;
+  for(const side of [-1,1]) {
+    const row=shared.uTracks.value[wheel++%4];
+    row.set(x-dx*side,-y-dy*side,time,Math.min(1,player.speed*.56));
+  }
+}
 feel.splash=(t,strength,side)=>{
   if(G.state.era!==2280 || zone!=='atrium' || Math.abs(player.z)>.25)return;
   const p=shared.uWake.value[stepCursor++%5];
@@ -126,7 +160,12 @@ const coach = makeCoach({ opts, save: () => saveOpts(), ui, input });
 const act = i => { coach.C.used++; if (holdOf(i)) coach.C.heldDone = true; $('toast').classList.remove('on'); i.act(); const d = $('dot'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); focus = null; };
 
 const SHIP_AT = () => { const p = SH.P(...SH.STAND, 0); return { x: p[0], y: p[1], z: p[2], yaw: Math.PI / 2 }; };
-function begin(state, at) { for(const w of shared.uWake.value) w.set(0,0,-10,0); G.state = state; W.person(null); W.setEra(state.era, state.branch, state); feel.settle(); G.wayT = 0; ui.way(null); story.enter(state); setMood(state.era === 2060 ? (state.kit === 'staged' ? 'dusk' : 'arrive') : state.firstLight ? 'eve2280' : state.arrived ? 'day2280' : state.ship.done ? 'dawn2280' : 'orbit'); bakeEnv(); let c = at || state.checkpoint || { x: 8, y: 7, z: 0, yaw: 0 }; if (state.era === 2280 && !state.ship.done && !(state.ship.woke && SH.aboard(c))) c = SHIP_AT(); player.place(c.x, c.y, c.z, c.yaw || 0); safe = [c.x, c.y, c.z, c.yaw || 0]; lampWant = null; focus = null; cut = null; locked = null; falling = 0; ui.card(''); $('toast').classList.remove('on'); $('still').style.opacity = 0; ui.fade(0, 1.4); resume(); }
+function begin(state, at) {
+  G.stormCart=state===stormRun && state.era===2280;
+  if(state!==stormRun)fan=true;
+  for(const w of shared.uTracks.value)w.set(0,0,-10,0);
+  wheelAt=-1; storedWater=0;
+  for(const w of shared.uWake.value) w.set(0,0,-10,0); G.state = state; W.person(null); W.setEra(state.era, state.branch, state); feel.settle(); G.wayT = 0; ui.way(null); story.enter(state); setMood(state.era === 2060 ? (state.kit === 'staged' ? 'dusk' : 'arrive') : state.firstLight ? 'eve2280' : state.arrived ? 'day2280' : state.ship.done ? 'dawn2280' : 'orbit'); bakeEnv(); let c = at || state.checkpoint || { x: 8, y: 7, z: 0, yaw: 0 }; if (state.era === 2280 && !state.ship.done && !(state.ship.woke && SH.aboard(c))) c = SHIP_AT(); player.place(c.x, c.y, c.z, c.yaw || 0); safe = [c.x, c.y, c.z, c.yaw || 0]; lampWant = null; focus = null; cut = null; locked = null; falling = 0; ui.card(''); $('toast').classList.remove('on'); $('still').style.opacity = 0; ui.fade(0, 1.4); resume(); }
 function pause(id) { if (ui.wristOn()) ui.wrist(false); ui.scope(null); ui.coach(null); playing = false; input.active = false; ui.show(id); if (document.pointerLockElement) document.exitPointerLock(); ui.prompt(null); $('hud').classList.toggle('dim', true); }
 function resume() { if (ui.menu() === 'end') $('still').style.opacity = 0; ui.show(null); playing = true; input.active = true; input.flush(); $('hud').classList.remove('dim'); audio.start(); input.lock(); if (document.activeElement?.blur) document.activeElement.blur(); }
 G.pause = pause; G.resume = resume;
@@ -157,7 +196,7 @@ function endPicture() { const P = [player.x, player.y, player.z, player.yaw, pla
 
 const floras = []; W.root.traverse(o => { if (o.userData.flora > 1) floras.push(o); }); const fv = new THREE.Vector3();
 function cullFlora() { const c = camera.position; for (const o of floras) { const s = o.boundingSphere; o.visible = fv.copy(s.center).sub(c).length() - s.radius < o.userData.flora * (opts.quality === 'low' ? 0.6 : 1); } }
-function cull(force) { cullFlora(); const z = player.z, x = player.x, g = W.groups; g.ship.visible = orbit(); g.pod.visible = g.ship.visible || riding(); if (g.ship.visible) { for (const k in g) if (k !== 'ship' && k !== 'pod') g[k].visible = false; sky.far.visible = W.dyn.cart.visible = W.dyn.kit.visible = false; return; } const up = above(), b1 = !up && z < -9 && z > -20.5, b2 = z < -24; g.L1.visible = up; g.ext.visible = sky.far.visible = up || (b1 && x > 8); g.B1.visible = b1; g.B2.visible = b2; g.stairA.visible = x < 0; g.stairB.visible = x > (b1 || b2 ? -1 : 2); g.lift.visible = x < 1; W.dyn.cart.visible = G.state.era === 2060 && Math.abs(story.cart.z - z) < 9; W.dyn.kit.visible = Math.abs(W.dyn.kit.position.y - z) < 9; }
+function cull(force) { cullFlora(); const z = player.z, x = player.x, g = W.groups; g.ship.visible = orbit(); g.pod.visible = g.ship.visible || riding(); if (g.ship.visible) { for (const k in g) if (k !== 'ship' && k !== 'pod') g[k].visible = false; sky.far.visible = W.dyn.cart.visible = W.dyn.kit.visible = false; return; } const up = above(), b1 = !up && z < -9 && z > -20.5, b2 = z < -24; g.L1.visible = up; g.ext.visible = sky.far.visible = up || (b1 && x > 8); g.B1.visible = b1; g.B2.visible = b2; g.stairA.visible = x < 0; g.stairB.visible = x > (b1 || b2 ? -1 : 2); g.lift.visible = x < 1; W.dyn.cart.visible = (G.stormCart || G.state.era === 2060) && Math.abs(story.cart.z - z) < 9; W.dyn.kit.visible = Math.abs(W.dyn.kit.position.y - z) < 9; }
 let amb = { h: 1, s: 1, f: 0.002, e: 1, env: 1, n: 0, hz: 0.006, ray: 0.4 }; const WHITE = new THREE.Color(1, 1, 1), AMBERC = new THREE.Color(0xdcb894), ROOMC = new THREE.Color(0xd8d2c6), ROOMG = new THREE.Color(0x8b7f70), fogC = new THREE.Color(), DARK = new THREE.Color(0x0a0d0e), WARM = new THREE.Color(0x191512);
 function ambience(dt) {
   const era = G.state.era, up = above(), inside = ['reception', 'archive', 'staff', 'inspection', 'lift', 'stairA', 'stairB'].includes(zone), storm = mood.aur, k = 1 - Math.exp(-dt * 2.6); let t;
@@ -222,13 +261,17 @@ W.circuits.day ||= { level: 1, target: 1, speed: 3, mats: [], out: 1 };
 function draw(dt) {
   resize(); feel.draw(dt); const q = shakeK * shakeK * 0.035;
   if (story.scene?.kind === 'ride') { const e = W.groups.pod; camera.position.set(SH.EYE_IN[0], SH.EYE_IN[2], -SH.EYE_IN[1]).applyQuaternion(e.quaternion).add(e.position); camera.rotation.set(player.pitch + Math.sin(time * 47) * q, player.yaw - Math.PI / 2 + Math.sin(time * 39) * q, 0); camera.quaternion.premultiply(e.quaternion); } else if (story.scene) { camera.position.copy(W.V(...story.scene.p)); camera.rotation.set(player.pitch, player.yaw - Math.PI / 2, 0); } else if (locked) { camera.position.copy(W.V(...locked)); camera.rotation.set(0, -Math.PI / 2, 0); } else if (story.fly) { const y = story.fly; camera.position.copy(W.V(y.x, y.y, y.z)); camera.rotation.set(y.pitch, y.yaw - Math.PI / 2, opts.calm ? 0 : -(y.vx * Math.sin(y.yaw) - y.vy * Math.cos(y.yaw)) * 0.018); } else { camera.position.copy(W.V(player.x + Math.sin(player.yaw) * feel.x, player.y - Math.cos(player.yaw) * feel.x, player.eye + feel.y)); camera.rotation.set(player.pitch + feel.pitch + Math.sin(time * 47) * q, player.yaw - Math.PI / 2 + Math.sin(time * 39) * q, feel.roll); }
-  const f = opts.fov * (camera.aspect < 1 ? 1.12 : 1) * (1 - zoomK * 0.68) + (story.scene || locked || story.fly ? 0 : feel.fov * (1 - zoomK)); if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();
+  const f = (G.state===stormRun && opts.fov===70?52:opts.fov) * (camera.aspect < 1 ? 1.12 : 1) * (1 - zoomK * 0.68) + (story.scene || locked || story.fly ? 0 : feel.fov * (1 - zoomK)); if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();
   if (orbit()) { const a = W.V(...SH.P(11, 11, 1)); if (sun.target.position.distanceTo(a) > 0.5) { sun.target.position.copy(a); sun.position.copy(a).addScaledVector(keyDir, 80); sun.target.updateMatrixWorld(); shadowDirty = true; shadowT = 0; } W.space.dome.position.copy(camera.position); } else { const c = CO.south(player) && player.y < -12, a = c ? W.V(player.x, player.y + 4, player.z) : W.V(4, 9, 1); if (sun.target.position.distanceTo(a) > (c ? 9 : 0.5)) { sun.target.position.copy(a); sun.position.copy(a).addScaledVector(keyDir, 80); sun.target.updateMatrixWorld(); shadowDirty = true; shadowT = 0; } }   // the shadow map follows you down the coast
   W.nearby({ x: camera.position.x, y: -camera.position.z, z: camera.position.y });
   sky.follow(camera); if (sky.far.visible) sky.update(renderer, time); if (G.envDirty) { G.envDirty = false; bakeEnv(); }
   if (shadowDirty && (W.groups.L1.visible || W.groups.ship.visible)) { shadowT -= 1; if (shadowT <= 0 || moodT >= 1) { renderer.shadowMap.needsUpdate = sun.shadow.needsUpdate = true; shadowDirty = moodT < 1; shadowT = 6; } }
   if (lamp.castShadow && lamp.intensity > 0.05) renderer.shadowMap.needsUpdate = lamp.shadow.needsUpdate = true;
-  lightSheets(); renderer.info.reset(); renderMirror(); if (shade) shade.render(camera); grade.uniforms.t.value = time; air(); grade.uniforms.era.value = G.state.era === 2280 ? 1 : 0; weather?.update(zone,G.state,mood,keyDir,lampK,comp.readBuffer.depthTexture); comp.render(dt);
+  grade.uniforms.hall.value=zone==='atrium'?1:0;
+  updateFloor(dt);
+  shared.uAtrium.value.set(G.state.era===2060 ? Math.min(1,mood.keyI/3.25)*Math.max(0,1-mood.rain):0,
+    G.state.era===2280 && G.state.atriumLit ? W.circuits.lamp.out : 0, storedWater,0);
+  lightSheets(); renderer.info.reset(); renderMirror(); if (shade) shade.render(camera); grade.uniforms.t.value = time; air(); grade.uniforms.era.value = G.state.era === 2280 ? 1 : 0; weather?.update(zone,G.state,mood,keyDir,lampK,comp.readBuffer.depthTexture,dt,fan); comp.render(dt);
 }
 let shadowT = 0, lampOut = 1; const sv = new THREE.Vector3(), sc = new THREE.Vector3();
 // sun shafts, haze and dust all take their colour and direction from one sun
@@ -263,20 +306,54 @@ $('eStay').onclick = resume; $('eAgain').onclick = fresh; $('eTitle').onclick = 
 // ---------------------------------------------------------------- run
 W.setEra(2060, null, G.state); story.enter(G.state); setMood('storm'); bakeEnv(); W.person('founder', [27.25, 5.0, 0, 0]); player.place(25.35, 5.75, 0, innerWidth < innerHeight ? -0.24 : -0.02, 0.09); ambience(1); resize(true); renderer.setRenderTarget(comp.renderTarget1); renderer.compile(scene, camera); renderer.setRenderTarget(null); ui.fade(0, 1.6); title(); document.body.classList.add('ready');
 // if the machine cannot keep up, spend fewer pixels rather than fewer frames
-let fpsT = 0, fpsN = 0; let told = false; function adapt(ms) { if (opts.quality === 'max') return; if (ms > 3000) return; fpsT += ms; if (++fpsN < 75 && fpsT < 2500) return; if (fpsN < 3) { fpsT = fpsN = 0; return; } const a = fpsT / fpsN; fpsT = fpsN = 0; if (a > 24 && res > 0.6) { res = Math.max(0.6, res * (a > 60 ? 0.7 : 0.86)); resize(true); } else if (a > 45 && !told && playing && opts.quality !== 'low') { told = true; ui.toast('Running slowly? Options, Picture: Fast is much lighter.'); } }
+let fpsT = 0, fpsN = 0; let told = false; function adapt(ms) { if (ms > 150 || !playing || cut) return; fpsT += ms; if (++fpsN < 75 && fpsT < 2500) return; if (fpsN < 3) { fpsT = fpsN = 0; return; } const a = fpsT / fpsN; fpsT = fpsN = 0; if (opts.quality !== 'low') {
+    // Scale secondary effects first. Max preserves the native scene resolution.
+    const old=effectsScale;
+    if(a>21)effectsScale=Math.max(.56,effectsScale-.15);
+    else if(a<15.2)effectsScale=Math.min(1,effectsScale+.08);
+    if(Math.abs(old-effectsScale)>.001){resize(true);return;}
+    if(opts.quality==='max')return;
+  }
+  if (a > 24 && res > 0.6) { res = Math.max(0.6, res * (a > 60 ? 0.7 : 0.86)); resize(true); } else if (a > 45 && !told && playing && opts.quality !== 'low') { told = true; ui.toast('Running slowly? Options, Picture: Fast is much lighter.'); } }
 let last = performance.now(), hold = Q.has('hold'); function loop(now) { if (hold) return void setTimeout(() => requestAnimationFrame(loop), 300); requestAnimationFrame(loop); adapt(now - last); const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; document.body.dataset.device = input.device; input.poll(dt); if (!input.active && input.menu != null) ui.nav(input.menu); if (!playing && !cut) { input.flush(); if (ui.menu() === 'title') { time += dt; player.yaw += Math.cos(time * 0.09) * dt * 0.006; player.pitch = titlePitch + Math.sin(time * 0.07) * 0.012; } W.wind.value = time; shared.uTime.value = time; W.updateCircuits(dt, time); lightPool(dt, zone); cull(); draw(dt); return; } step(dt); cull(); draw(dt); }
 requestAnimationFrame(loop);
 
 // The seam the playtest drives. Steps the real loop; never moves the player by itself.
-window.__sky = { get mistActive(){return !!weather?.shader.enabled}, get wakeCount(){return shared.uWake.value.filter(w=>w.w>0 && time>=w.z && time-w.z<1.8).length}, shade, coach, pool, G, W, R, CO, SH, player, story, input, ui, opts, renderer, begin, setMood, fresh, get zone() { return zone; }, get mood() { return mood; }, get cut() { return cut; }, hold: v => { hold = v; last = performance.now(); }, advance(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { input.poll(dt); if (playing || cut) step(dt); } cull(); }, frame(dt) { input.poll(dt); if (playing || cut) step(dt); }, paint(dt) { cull(); draw(dt); }, draw: () => { draw(0); cull(); ambience(1); bakeEnv(); for (let i = 0; i < 30; i++) { W.updateCircuits(0.05, time + i); lightPool(0.05, zone); } shadowDirty = true; shadowT = 0; draw(0); }, look(x, y, z, yaw, pitch = 0) { player.place(x, y, z, yaw, pitch); zone = zoneAt(x, y, z + 0.1); } };
+window.__sky = { get visualState(){return {fan,door:W.doors['atrium-terrace'].open,effectsScale,storedWater,wakes:shared.uTracks.value.filter(q=>q.w>0 && time-q.z<1.3).length}}, get mistActive(){return !!weather?.shader.enabled}, get wakeCount(){return shared.uWake.value.filter(w=>w.w>0 && time>=w.z && time-w.z<1.8).length}, shade, coach, pool, G, W, R, CO, SH, player, story, input, ui, opts, renderer, begin, setMood, fresh, get zone() { return zone; }, get mood() { return mood; }, get cut() { return cut; }, hold: v => { hold = v; last = performance.now(); }, advance(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { input.poll(dt); if (playing || cut) step(dt); } cull(); }, frame(dt) { input.poll(dt); if (playing || cut) step(dt); }, paint(dt) { cull(); draw(dt); }, draw: () => { draw(0); cull(); ambience(1); bakeEnv(); for (let i = 0; i < 30; i++) { W.updateCircuits(0.05, time + i); lightPool(0.05, zone); } shadowDirty = true; shadowT = 0; draw(0); }, look(x, y, z, yaw, pitch = 0) { player.place(x, y, z, yaw, pitch); zone = zoneAt(x, y, z + 0.1); } };
 
-$('study').onclick = () => {
+// Time comparison is confined to the no-save Atrium preview. The normal
+// campaign still controls its own cart, power, doors and transition to 2280.
+function showAtrium(future) {
+  if(player.cart)story.release();
   const s=R.newState();
   s.looked=true;
-  for (const k of ['exhibits','climate','lift']) R.togglePower(s,k);
-  R.stageKit(s); R.takePanel(s); R.placePanel(s,'WP'); R.commit(s);
-  s.message=true; R.toFuture(s); R.landed(s); s.arrived=s.atriumLit=true;
-  stormRun=s;
-  begin(s,{x:11.7,y:5.1,z:0,yaw:.522}); setMood('squall2280'); bakeEnv(); lampWant=false;
-  ui.toast(weather ? 'Storm preview  ·  V toggles mist and lamp glow  ·  No autosave' : 'Storm preview  ·  Full and Max add fog  ·  No autosave');
-};
+  if(future){
+    for(const k of ['exhibits','climate','lift']) R.togglePower(s,k);
+    R.stageKit(s); R.takePanel(s); R.placePanel(s,'WP'); R.commit(s);
+    s.message=true; R.toFuture(s); R.landed(s); s.arrived=s.atriumLit=true;
+    s.cart={x:14.9,y:3.35,z:0,yaw:0};
+  }
+  stormRun=s; fan=true;
+  begin(s,{x:11.7,y:5.1,z:0,yaw:.522});
+  player.pitch=.024;
+  setMood(future?'squall2280':'arrive'); bakeEnv(); lampWant=false;
+  ui.toast('T  Switch years  ·  J  Terrace door  ·  K  Fan  ·  No autosave');
+}
+$('study').onclick=()=>showAtrium(true);
+addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||!playing||G.state!==stormRun||ui.pageOn()||ui.wristOn()||cut)return;
+  if(e.code==='KeyT')return showAtrium(G.state.era===2060);
+  if(G.state.era!==2280 || !['atrium','terrace'].includes(zone))return;
+  const door=W.doors['atrium-terrace'];
+  if(e.code==='KeyJ'){
+    if(door.mode!=='shut' && (Math.hypot(player.x-25,player.y-2)<1.9 || Math.hypot(G.cart.x-25,G.cart.y-2)<1.8))
+      return ui.toast('Clear the terrace doorway first.');
+    const close=door.mode!=='shut';
+    door.mode=close?'shut':'manual';
+    if(!close)door.open=1;
+    ui.toast(close?'Terrace closed · draft fading':'Terrace open · sea air entering');
+  }
+  if(e.code==='KeyK'){
+    fan=!fan;ui.toast(fan?'Extraction fan on':'Extraction fan off');
+  }
+});
