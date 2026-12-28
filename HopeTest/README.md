@@ -1,12 +1,14 @@
 # HopeTest · AriTunes Playlab
 
-[Play v0.13](https://aritunes.github.io/tunespelit/HopeTest/v013/) · [v0.12](https://aritunes.github.io/tunespelit/HopeTest/v012/) · [v0.11 preview](https://aritunes.github.io/tunespelit/HopeTest/v011/) · [Stable v0.10](https://aritunes.github.io/tunespelit/HopeTest/HOPE.html) · [Launcher](https://aritunes.github.io/tunespelit/)
+[Play v0.13.1](https://aritunes.github.io/tunespelit/HopeTest/v0131/) · [v0.13](https://aritunes.github.io/tunespelit/HopeTest/v013/) · [v0.12](https://aritunes.github.io/tunespelit/HopeTest/v012/) · [v0.11 preview](https://aritunes.github.io/tunespelit/HopeTest/v011/) · [Stable v0.10](https://aritunes.github.io/tunespelit/HopeTest/HOPE.html) · [Launcher](https://aritunes.github.io/tunespelit/)
 
-AriTunes v0.13 extends v0.12, based on HOPE v0.10 by mbace1. The source archive built the same game script as the Sharez release at f3022bfe. The game now runs entirely from this repository, including geometry, textures, lighting, controls, progress and story. The build has no runtime dependency on Sharez. See THIRD_PARTY.md and Changes.md.
+AriTunes v0.13.1 extends v0.13, based on HOPE v0.10 by mbace1. The source archive built the same game script as the Sharez release at f3022bfe. The game now runs entirely from this repository, including geometry, textures, lighting, controls, progress and story. The build has no runtime dependency on Sharez. See THIRD_PARTY.md and Changes.md.
 
 ## Play
 
-Open v013/index.html directly in a modern WebGL 2 browser. Move with WASD, look with the mouse, use E, check the wrist with M, toggle the lamp with F, get a hint with H, and pause with Esc. Use Options to change the picture preset. The launcher offers a Fast mode for slower machines.
+Open v0131/index.html directly in a modern WebGL 2 browser. Move with WASD, look with the mouse, use E, check the wrist with M, toggle the lamp with F, get a hint with H, and pause with Esc. Use Options to change the picture preset. The launcher offers a Fast mode for slower machines.
+
+The scanner shows the current objective distance and switches from SCAN to LOCK when the case is identified. Campaign saves and preferences carry over from v0.13.
 
 Choose Blackout on the title screen. Press F, Y on a controller or Light on touch to switch the flashlight. Keep the beam on the striped case on the front of the reception desk. Approach and use E to take the driver. Follow the amber cable to the west work light and hold E to repair it. This mission leaves campaign saves untouched.
 
@@ -20,7 +22,7 @@ npm test
 npm run build
 ```
 
-The build writes a self-contained v013/index.html for the preview. Commit it with its editable source. The root HopeTest/HOPE.html, HopeTest/index.html and hope/dist/index.html remain the stable v0.10 release from bf86a82. The godot branch also has a separate native experiment.
+The build writes a self-contained v0131/index.html for the preview. Commit it with its editable source. The root HopeTest/HOPE.html, HopeTest/index.html and hope/dist/index.html remain the stable v0.10 release from bf86a82. The godot branch also has a separate native experiment.
 
 Choose Atrium preview for a walk through the repaired room. Press T to compare years from the same spot. In the 2280 preview press J to open or close the terrace door and K to switch the fan. The shortcut leaves the campaign save alone. Full and Max enable volumetric haze. Press V to toggle mist and extra lamp light. Fast skips those effects. Each published version keeps its own saves and options.
 

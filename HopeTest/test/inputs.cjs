@@ -1,5 +1,5 @@
 // Every way in: keys and mouse, a gamepad, and thumbs. Real events, real loop.
-const { chromium } = require('playwright'), path = require('path'); const URL0 = 'file://' + path.resolve(__dirname, '../v013/index.html') + '?q=low';
+const { chromium } = require('playwright'), path = require('path'); const URL0 = 'file://' + path.resolve(__dirname, '../v0131/index.html') + '?q=low';
 const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], out = []; let bad = 0; const ok = (c, t) => { out.push((c ? 'ok    ' : 'FAIL  ') + t); if (!c) bad++; };
 const SLOW = +(process.env.SLOW || 2.5); // this renders in software: real seconds buy fewer frames than on a graphics chip
 const pos = p => p.evaluate(() => ({ x: __sky.player.x, y: __sky.player.y, yaw: __sky.player.yaw, pitch: __sky.player.pitch, menu: __sky.ui.menu() || '', dev: __sky.input.device }));
