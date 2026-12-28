@@ -10,7 +10,7 @@ export function makeCitadel(S,root){
   const hits=[];
   const solid=(a,b,c,d,lo,hi)=>hits.push({on:true,b:[14-d,14-b,30.5-c,30.5-a,lo,hi]});
   const tex=(key,color=0xffffff,metalness=.1,roughness=.55)=>new T.MeshStandardMaterial({
-    map:S[key].map,normalMap:S[key].normal,normalScale:new T.Vector2(.65,.65),color,metalness,roughness
+    map:S[key].map,normalMap:S[key].normal,normalScale:new T.Vector2(.12,.12),color,metalness,roughness
   });
   const enamel=(color,metalness=.18,roughness=.42)=>new T.MeshStandardMaterial({color,metalness,roughness});
   const glow=color=>new T.MeshBasicMaterial({color});
@@ -165,7 +165,7 @@ export function makeCitadel(S,root){
     box(x,y,.23,2.16,.65,.41,wood,objects,.041);box(x,y,.48,2.26,.78,.13,cloth,objects,.052);
     solid(x-1.11,y-.38,x+1.11,y+.38,0,.55);contact(x,y,3.45,1.52);
   }
-  for(const x of [10,16,24,34,41,52])bench(x,19.5);
+  for(const x of [9,16,24,34,44,52])bench(x,19.5);
   for(const x of [22.9,38.8])bench(x,4.45);
   // Curved trunks, tapered sprays and leaves, grown from the same seed in both years.
   const bark=tex('bark',0x907966);
@@ -305,6 +305,127 @@ export function makeCitadel(S,root){
   for(const [u,v] of [[10,6],[13,6],[31.3,9.3],[36,6],[36,1.1],[54.4,3.5]])solid(u-.28,v-.28,u+.28,v+.28,0,1.04);
   solid(53.75,4,56.35,10,0,1.13);
   solid(-34.3,58.7,-33.7,59.3,9.5,10.52);
+  // Three exhibit rooms. Batch independently so the south wing can be culled.
+  const wing=new T.Group();root.add(wing);
+  const cinnabar=enamel(0xb0482b),turquoise=enamel(0x256563),phosphor=enamel(0x152524,.4,.18);
+  const panel=(x,y,z,w,d,h,m,r)=>box(x,y,z,w,d,h,m,wing,r);
+  for(const [x,w,title,sub] of [[10.5,19,'AI HERITAGE','1960   —   2060'],[29.5,19,'FUTURE OF PLAY','02   /   INTERACTIVE'],[49,20,'DEMO ARCHIVE','03   /   PRESERVATION']]){
+    panel(x,37.68,2.25,w-.3,.2,4.52,wood);
+    for(let i=0;i<62;i++)panel(x+(i-30.5)*.24,37.53,2.25,.09,.16,4.5,oak);
+    sign(x,37.39,2.89,6,sub,title,0,wing);
+    for(let i=-2;i<=2;i++){
+      const u=x+i*3.6;
+      panel(u,29.5,4.42,.19,16.9,.26,wood);
+      for(const v of [24,28,32,36]){
+        cylinder(u,v,4.15,.095,.24,black,wing);
+        cylinder(u,v,4.022,.076,.02,warm,intact);
+      }
+    }
+    for(const a of [-1,1]){
+      const u=x+a*(w*.5-.25);
+      for(let j=0;j<9;j++)panel(u,22+j*1.86,2.31,.24,.135,4.62,oak);
+      panel(u,29.5,.16,.29,16.5,.3,wood);
+    }
+    bench(x,32);bench(x+4,32);
+    for(let i=0;i<32;i++){
+      const chip=box(x+rand()*16-8,23+rand()*13,.02,.1+rand()*.32,.09,.028,i%3?wood:cloth,future);
+      chip.rotation.y=rand()*6;
+    }
+  }
+  function display(x,y,w){
+    contact(x,y,w*1.6,2.3,.014,wing);solid(x-w/2,y-.49,x+w/2,y+.49,0,1.85);
+    panel(x,y,.44,w,.98,.79,wood,.025);
+    for(const z of [.085,.8,1.86])panel(x,y,z,w+.02,1.01,.048,black);
+    panel(x,y,.839,w,.99,.028,brass);
+    panel(x,y,1.354,w,.98,1,glass);
+    for(const a of [-1,1])for(const b of [-1,1])panel(x+a*w*.49,y+b*.483,1.35,.025,.025,1,brass);
+    box(x,y-.44,1.819,w-.13,.035,.02,warm,intact);
+    for(let i=0;i<12;i++)panel(x+(i-5.5)*w/12,y-.5,.44,.026,.023,.59,oak);
+  }
+  function terminal(x,y){
+    panel(x,y+.1,1.18,.63,.54,.56,ivory,.049);
+    panel(x,y-.168,1.212,.55,.031,.398,black,.015);
+    panel(x,y-.195,1.213,.496,.062,.358,phosphor,.03);
+    for(let i=0;i<8;i++)panel(x+.336+i*.02,y-.15,1.26,.012,.022,.28,black);
+    panel(x+.43,y+.094,1.15,.219,.46,.54,ivory,.02);
+    for(const z of [1.09,1.17])panel(x+.43,y-.14,z,.164,.015,.021,black);
+    panel(x,y-.328,.889,.68,.221,.055,ivory,.01);
+    for(let j=0;j<4;j++)for(let i=0;i<13;i++)panel(x+(i-6)*.048,y-.268-j*.044,.928,.041,.039,.037,(i+j)%11?cloth:cinnabar);
+    for(let i=0;i<5;i++)box(x-.183+i*.013,y-.229,1.31-i*.028,.064+i*.028,.008,.009,blue,intact);
+  }
+  for(const x of [4,8,12,16]){
+    display(x,27,3);display(x,35,3);
+    terminal(x,27);
+    for(let j=0;j<3;j++){
+      const a=x+(j-1)*.84;
+      panel(a,35,1.27,.72,.045,.737,turquoise);
+      for(let i=0;i<4;i++){
+        panel(a-.24+i*.16,34.96,1.26,.116,.061,.266,black);
+        for(let k=0;k<6;k++)panel(a-.24+i*.16,34.944,1.155+k*.04,.14,.012,.012,brass);
+      }
+    }
+  }
+  sign(12,26.485,.59,1.41,'AI HERITAGE    /    01','LOG READER',0,wing);
+  const seal=box(44,25.486,1.02,.37,.075,.13,brass,root,.023);
+  const star=put(new T.OctahedronGeometry(.044),warm,44,25.43,1.02,root);
+  for(const x of [44,48,52,56]){
+    display(x,26,2.72);
+    for(let j=0;j<5;j++){
+      const u=x+(j-2)*.428;
+      panel(u,26,1.14,.36,.175,.48,j===2?cinnabar:steel,.02);
+      for(const z of [.99,1.326])panel(u,25.904,z,.292,.014,.026,brass);
+      for(const a of [-1,1])rod([u+.071*a,25.919,1.166],[u+.071*a,25.885,1.166],.061,ivory,wing,16);
+    }
+    for(const v of [30,34]){
+      solid(x-1.42,v-.44,x+1.42,v+.44,0,2.8);
+      panel(x,v,1.4,2.84,.76,2.8,steel);
+      for(let j=0;j<6;j++)for(let i=-2;i<=2;i++){
+        const a=x+i*.55,z=.29+j*.443;
+        panel(a,v-.41,z,.525,.06,.41,wood);
+        panel(a,v-.451,z,.19,.04,.085,brass);
+        panel(a,v-.475,z,.154,.019,.052,ivory);
+      }
+    }
+  }
+  sign(44,25.48,.57,1.38,'03    /    VISITOR LOG','TWO PLAYERS',0,wing);
+  for(const x of [22.8,25.4,28,30.6,33.2,35.8]){
+    const trim=x===28?cinnabar:turquoise;
+    contact(x,28,2.18,2,.014,wing);solid(x-.56,27.39,x+.56,28.46,0,2.21);
+    panel(x,28,.53,1.06,.87,1.04,black,.04);
+    panel(x,28.197,1.51,1.06,.53,1.09,black);
+    for(const a of [-1,1]){
+      panel(x+a*.505,28,1.11,.075,.88,2.18,trim,.034);
+      panel(x+a*.46,27.566,1.18,.014,.015,1.97,brass);
+    }
+    panel(x,27.91,1.487,.916,.36,.723,black,.045);
+    panel(x,27.729,1.494,.783,.058,.588,phosphor,.029);
+    panel(x,27.841,2.023,1.05,.641,.33,trim,.03);
+    panel(x,27.507,2.025,.93,.039,.245,black);
+    for(let i=0;i<7;i++)panel(x+(i-3)*.1,27.482,2.025,.075,.023,.04+.115*Math.abs(Math.sin(i*.65)),ivory);
+    panel(x,27.65,1.025,1.141,.544,.132,steel,.037);
+    cylinder(x-.24,27.604,1.18,.022,.2,brass,wing);
+    put(new T.SphereGeometry(.067,16,12),cinnabar,x-.24,27.604,1.293,wing);
+    for(let i=0;i<3;i++)cylinder(x+.087+i*.104,27.566+i*.038,1.104,.042,.032,i===1?ivory:cinnabar,wing);
+    panel(x,27.551,.655,.355,.053,.425,steel,.02);
+    for(const a of [-1,1])panel(x+a*.073,27.516,.698,.039,.014,.124,brass);
+  }
+  sign(28,27.365,.958,.93,'01    /    CO-OP','LAST JUMP',0,wing);
+  const replay=new T.Group();root.add(replay);
+  for(const dx of [-.24,.24])box(28+dx,27.68,1.36,.237,.01,.014,blue,replay);
+  const dots=[warm,blue].map(m=>box(28,27.68,1.4,.039,.015,.044,m,replay));
+  const visitorLight=new T.PointLight(0xffcd86,0,6);root.add(visitorLight);
+  function exhibitTick(s,t,p){
+    const h=s.hydro,u=30.5-p.y,v=14-p.x;
+    wing.visible=v>9||Math.abs(v-9)<1;
+    seal.rotation.z=h.sealed?0:.41;star.visible=h.sealed;
+    replay.visible=h.memory===3||s.era===2060;
+    dots.forEach((m,i)=>{
+      const k=Math.min(1,Math.max(0,((t%4)-.4*i)/2.86));
+      m.position.x=27.69+.62*k;m.position.y=1.396+i*.047+.26*Math.sin(Math.PI*k);
+    });
+    visitorLight.position.set(u,2.26,-v);
+    visitorLight.intensity=Math.min(1,Math.max(0,(v-19)/3))*(s.era===2060?13:3.6);
+  }
   const collision=new Solids(hits);
   const floor=collision.floor.bind(collision);
   collision.floor=(x,y,z,step,r)=>{
@@ -314,9 +435,9 @@ export function makeCitadel(S,root){
     return f;
   };
   return {collision,box,put,rod,sign,contact,solid,oak,wood,steel,ivory,brass,black,blue,warm,glass,objects,future,intact,merge,
-    finish(){[objects,intact,future,stains].forEach(merge)},
+    finish(){[objects,intact,future,stains,wing].forEach(merge)},
     tick(s,t,GP){
-      const old=s.era===2280;
+      exhibitTick(s,t,GP);const old=s.era===2280;
       future.visible=old;intact.visible=!old;stains.visible=old&&!s.hydro.protected;
       lights.forEach((l,i)=>{const d=l.position.distanceTo(new T.Vector3(30.5-GP.y,GP.z,GP.x-14));l.intensity=(old?.35:34)*Math.max(0,Math.min(1,(14-d)/4))});
       tile.roughness=old?.18:.36;tile.color.set(old?0x646b64:0x9b9589);

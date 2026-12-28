@@ -11,7 +11,7 @@ for(const placement of ['untouched','shelf','table','held'])for(const closed of 
  assert.equal(perform(s.hydro,'shelter'),undefined);
  for(const id of ['guide','scan','lift','fit','call'])use(id);
  if(placement!=='untouched'){use('table');if(placement!=='held')use(placement)}
- if(closed)use('gate');
+ if(closed)use('gate');if(placement==='shelf')use('caseSeal');
  use('shelter');
  assert.equal(s.hydro.carrying,false);
  assert.equal(s.hydro.mug,placement==='shelf'?'shelf':'table');
@@ -21,5 +21,9 @@ for(const placement of ['untouched','shelf','table','held'])for(const closed of 
  if(!closed){assert.equal(perform(s.hydro,'wheel'),undefined);for(const id of ['gate','drain','print'])use(id)}
  for(const id of ['wheel','gate','lamp'])use(id);
  assert.equal(s.hydro.step,'done');assert.equal(s.hydro.closed,false);
+ assert.equal(perform(s.hydro,'cabinet'),undefined);
+ for(const id of ['caseSeal','reader','cabinet'])use(id);
+ assert.equal(s.hydro.memory,3);assert.equal(s.hydro.sealed,placement==='shelf');
+ assert.equal(perform(s.hydro,'cabinet'),undefined);
  console.log('5 W',placement,closed?'dry':'exposed');
 }

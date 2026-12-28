@@ -14,6 +14,8 @@ Choose **First Light · 2060**. Walk into Reception and look at the terminal. Us
 4. Go through the main spine to Micro Hydro. Inspect the wheel. The preserved path has a service spare. The exposed path needs isolation, a clear grate and a printed paddle.
 5. Open the diversion and connect the Atrium lamp. Both routes deliver the same 5 W local supply.
 
+6. Follow the optional recording to case 03 in Demo Archive, the log reader in AI Heritage and cabinet 01 in Future of Play. The scanner can replay inputs without powering the building. Sealing the case after the radio call in 2060 preserves the picture and voice too.
+
 ## Build and verification
 
 With Node 22, run `npm ci`, `npm test` and `npm run build` inside Citadel. The standalone output is `first-light/index.html`. Open it directly or serve the repository root over HTTP. The old campaign and Atrium study remain separate options.

@@ -38,6 +38,7 @@ export function navTarget(p,dest){
  const portal=(u,v)=>[u,v,0,'Door'];
  if(y<14&&b<14&&Math.floor(x<18?0:x<43?1:2)===Math.floor(a<18?0:a<43?1:2))return dest;
  if(y<14&&x<59)return portal(x<18?5:x<43?28:47,15);
+ if(y>21&&b>21&&(x<20?0:x<39?1:2)===(a<20?0:a<39?1:2))return dest;
  if(y>21)return portal(x<20?12:x<39?28:40,20);
  if(b>21)return portal(a<20?12:a<39?28:40,22);
  if(b<14)return portal(a<18?5:a<43?28:47,13);

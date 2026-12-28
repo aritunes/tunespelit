@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { sites, beats, perform } from './hydro.js';
+import { sites, objective, perform } from './hydro.js';
 import { plan,local,navTarget,zoneFor,drawPlan } from './atlas.js';
 import { makeCitadel } from './citadel.js';
 const LAND_AT={x:-45,y:66.5,z:9.5,yaw:-Math.PI/2};
@@ -103,14 +103,16 @@ export function makeHydro(G, scene, begin, S) {
     if((id==='table'||id==='shelf') && h.step==='shelter') return h.carrying||id===h.mug;
     if(id==='gate' && h.step==='shelter')return true;
     if(id===h.mug&&G.state.era===2280&&!h.found)return true;
-    return beats[h.step][0]===id&&h.step!=='done';
+    if(id==='caseSeal'&&h.step==='shelter')return !h.sealed;
+    const goal=objective(h);return goal[0]===id&&!!goal[2];
   }
   const names={guide:'Meet the reception guide',scan:'Scan module',lift:'Lift module',fit:'Seat module',call:'Answer the call',shelter:'Enter shelter',kit:'Take field scanner',crystal:'Scan silica crystal',recover:'Read the old plan',inspect:'Inspect wheel',isolate:'Shut diversion',drain:'Clear grate',print:'Fabricate blade',fitBlade:'Fit paddle',spare:'Fit service spare',flow:'Open diversion',lamp:'Connect local light'};
   function label(id){
     const h=current();
     if(id==='shelf'||id==='table')return G.state.era===2280?'Inspect the cup':h.carrying?'Leave on '+id:'Pick up cup';
     if(id==='gate'&&h.step==='shelter')return h.closed?'Open diversion':'Close diversion';
-    return names[h.step];
+    if(id==='caseSeal'&&h.step==='shelter')return 'Seal case 03';
+    return names[h.step]||objective(h)[2];
   }
   function use(id){
     const s=G.state,h=current(),old=h.step;
@@ -129,6 +131,7 @@ export function makeHydro(G, scene, begin, S) {
       ui.say('2280','Two hundred and twenty years later. The capsule is quiet.');
     }else{
       ui.say(old==='call'?'RADIO':s.era===2060?'GUIDE':'FIELD LOG',line);
+      if(old==='done'&&id==='cabinet')audio.music?.cue('reunion');
       if(old==='fit')G.mood(null,'dusk',6);
       if(old==='call'){G.mood(null,'storm',10);audio.music?.cue('signal')}
       if(id==='table'||id==='shelf')audio.music?.cue('photo');
@@ -140,20 +143,20 @@ export function makeHydro(G, scene, begin, S) {
     when:()=>location(id),label:()=>label(id),act:()=>use(id),
     hold:()=>['scan','crystal','print','drain','lamp'].includes(current().step)?.68:0}));
   function way(){
-    const h=current(),target=beats[h.step][0];
-    if(h.step==='done')return null;
+    const h=current(),[target,,action]=objective(h);
+    if(!action)return null;
     const q=navTarget(player,sites[target]);
-    return {p:plan(...q),t:q[3]||names[h.step]};
+    return {p:plan(...q),t:q[3]||names[h.step]||action};
   }
   function tick(dt,time){
     const h=current(),future=G.state.era===2280;
-    const [id,text]=beats[h.step];campus.tick(G.state,time,player);
+    const [id,text,action]=objective(h);campus.tick(G.state,time,player);
     if(!G.state.known.includes('hydro')&&zoneFor(player)==='hydro')G.state.known.push('hydro');
     ui.objective(text,[]);
     const point=sites[id];
     marker.position.set(point[0],point[2]+.58+Math.sin(time*2)*.045,-point[1]);
     marker.rotation.y=time;halo.position.copy(marker.position);halo.lookAt(G.camera.position);
-    marker.visible=halo.visible=G.wayT>0&&h.step!=='done'&&Math.hypot(player.x-plan(...point)[0],player.y-plan(...point)[1])<12;
+    marker.visible=halo.visible=G.wayT>0&&!!action&&Math.hypot(player.x-plan(...point)[0],player.y-plan(...point)[1])<12;
     cup.visible=!h.carrying;
     const [mx,my,mz]=sites[h.mug];cup.position.set(mx,mz-.083,-my);
     glaze.color.set(future?(h.mug==='shelf'?0x777362:0xbdb6a0):0xffe6c1);
@@ -176,5 +179,5 @@ export function makeHydro(G, scene, begin, S) {
     if(future&&zoneFor(player)==='atrium'&&!['kit','done'].includes(h.step))audio.music?.cue('garden');
   }
   return {root,items,way,tick,collision:campus.collision,zone:()=>zoneFor(player),
-    map(){const h=current();drawPlan(player,G.state,sites[beats[h.step][0]],beats[h.step][1])},hint(){G.wayT=16;ui.toast(beats[current().step][1])}};
+    map(){const h=current();drawPlan(player,G.state,sites[objective(h)[0]],objective(h)[1])},hint(){G.wayT=16;ui.toast(objective(current())[1])}};
 }
