@@ -32,6 +32,10 @@ dialog [hidden]{display:none}.filmbar{display:flex;align-items:center;justify-co
   .sources{grid-column:span 2}.sources button{flex:1}
   #exitFilm{grid-row:1;grid-column:3}
 }
+#borderline{scroll-margin-top:16px;background:linear-gradient(110deg,#25221b,#101718 80%);grid-template-columns:1fr minmax(320px,47%)}
+#borderline video{width:100%;aspect-ratio:16/9;display:block;background:#080e10}
+#borderline .actions{margin-top:22px}
+@media(max-width:850px){#borderline{grid-template-columns:minmax(0,1fr);gap:20px}}
 </style>
 </head>
 <body>
@@ -62,6 +66,18 @@ dialog [hidden]{display:none}.filmbar{display:flex;align-items:center;justify-co
 <details><summary>Controls &amp; offline play</summary>
 <p>Click the middle of the orange gap to seal HQ. Press Space to start. Hold left click to fire. R turns a piece, Q skips it and Z undoes a placement. Press Esc to pause.</p>
 <a download="Breakwater-73.html" href="Breakwater73/index.html">Download for offline play</a></details>
+</section>
+<section id="borderline" class="citadel" aria-labelledby="borderline-title">
+<div>
+<p class="eyebrow">CONCEPT TRAILER &nbsp; / &nbsp; 32 SEC</p>
+<h2 id="borderline-title">Borderline &#8217;79</h2>
+<p>Six forts face off across a river. One strike can open four gaps in your walls. You can patch only three.</p>
+<div class="actions">
+<a class="play" id="watch-borderline" href="assets/borderline-79.mp4"><span aria-hidden="true">&#9654;</span> Watch trailer</a>
+<a class="secondary" href="assets/borderline-79.mp4" download="Borderline-79-Trailer.mp4">Download MP4</a>
+</div>
+</div>
+<video id="borderline-player" aria-label="Borderline ’79 concept trailer with music and battle sounds" controls playsinline preload="none" poster="assets/borderline-79.jpg" src="assets/borderline-79.mp4"></video>
 </section>
 <section class="citadel" aria-labelledby="citadel-title">
 <div><p class="eyebrow">COASTAL CITADEL &nbsp; / &nbsp; v0.14</p>
@@ -138,6 +154,16 @@ dialog [hidden]{display:none}.filmbar{display:flex;align-items:center;justify-co
  </div>
 </dialog>
 <script>
+const trailer=document.querySelector('#borderline-player');
+document.querySelector('#watch-borderline').addEventListener('click',event=>{
+  if(event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+  event.preventDefault();
+  trailer.scrollIntoView({block:'nearest'});
+  trailer.focus({preventScroll:true});
+  if(trailer.ended)trailer.currentTime=0;
+  trailer.play().catch(()=>{location.href=trailer.src});
+});
+document.querySelector('#watch').addEventListener('click',()=>trailer.pause());
 const film=document.querySelector('#film'),reel=film.querySelector('video'),pair=film.querySelector('.compare'),toggle=film.querySelector('#switchView');
 const eras=film.querySelector('#eras'),versions=film.querySelector('#versions');
 let view='video',nativeFilm=false;
