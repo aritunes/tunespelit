@@ -4,6 +4,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Solids } from './player.js';
 import { plan,local,roadPoint,road } from './atlas.js';
 
+import { creek } from './creek.js';
+import { atrium } from './atrium.js';
+import { patina } from './patina.js';
 import { image } from './textures.js';
 export function makeCitadel(S,root,shared){
   const objects=new T.Group(),future=new T.Group(),intact=new T.Group();
@@ -103,7 +106,10 @@ export function makeCitadel(S,root,shared){
   }
   for(let i=0;i<=10;i++)box(18+2.5*i,7,8,.15,14,.25,steel);
   for(let i=0;i<=7;i++)box(30.5,2*i,8,25,.1,.16,steel);
-  box(30.5,7,8.14,25,14,.03,glass);
+  for(let i=0;i<10;i++)for(let j=0;j<7;j++){
+    const gap=(i===2&&j===1)||(i===3&&j===1)||(i===7&&j===2)||(i===8&&j===2)||(i===7&&j===3);
+    box(19.25+i*2.5,1+j*2,8.138,2.485,1.987,.024,glass,gap?intact:objects);
+  }
   box(30.5,14,6.35,25,.25,3.55,wood);
   for(let i=0;i<98;i++)box(18.35+i*.25,13.84,6.35,.049,.12,3.52,oak);
   // Public-facing gallery above the cafe.
@@ -118,7 +124,7 @@ export function makeCitadel(S,root,shared){
   for(const [x,name] of [[12,'AI HERITAGE'],[28,'FUTURE OF PLAY'],[40,'DEMO ARCHIVE']])sign(x,20.87,3.12,2.48,'L1    /    EXHIBITS',name);
   sign(5,-.13,3.29,3,'HOPE    /    L1','RECEPTION');
   sign(21,-.13,3.29,3,'HOPE    /    L1','ATRIUM');
-  sign(42.71,7,4.92,5.2,'ROBOTICS    /    RESEARCH','H O P E',-Math.PI/2);
+
   // Furniture with turned parts and eased edges.
   function desk(x,y,r){
     for(const [k,h,z,m] of [[.93,.13,.065,steel],[.97,.82,.54,slab],[1,.09,1,oak],[.98,.034,.14,warm]]){
@@ -132,7 +138,7 @@ export function makeCitadel(S,root,shared){
     solid(x-r*.87,y-r*.87,x+r*.87,y+r*.87,0,1.02);
   }
   desk(6,5.6,1.55);desk(31.3,6.55,2.38);
-  sign(30.24,8.82,.59,1.18,'L1    /    WELCOME','RECEPTION',Math.PI-.46);
+
   for(const x of [18.38,24,30.5,37,42.55]){
     box(x,7,7.63,.37,14,.62,slab);
     cylinder(x,.345,3.8,.261,7.6,slab,objects,32);
@@ -322,25 +328,34 @@ export function makeCitadel(S,root,shared){
   sign(-37,57.71,10.95,1.35,'RETURN    /    POD','ORIGIN');
   for(const i of [-1,1])for(const j of [-1,1])rod([-37+i*1.25,60+j*1.25,11.3],[-37+i*2.5,60+j*2.5,9.53],.12,steel);
   for(const mesh of objects.children.slice(shellStart))shell.add(mesh);
+  const upstream=new T.Group();root.add(upstream);
+  const graniteStart=objects.children.length;
   // Granite abutment and a single natural creek behind the intake.
   for(let i=0;i<105;i++){
     const y=rand()*54-18,x=73+rand()*5;
     const m=put(new T.DodecahedronGeometry(2+rand()*3,1),rock,x,y,rand()*4-1);
     m.rotation.set(rand(),rand(),rand());m.scale.y=1.65;
+    // Keep the abutment clear of the service crank and the east walkway.
+    if(Math.abs(y-11)<9){
+      m.updateMatrix();
+      const bounds=new T.Box3().setFromBufferAttribute(m.geometry.attributes.position).applyMatrix4(m.matrix);
+      if(bounds.min.z< -9&&bounds.max.z> -13&&bounds.min.x<68.7)m.position.x+=68.7-bounds.min.x;
+    }
   }
   for(let i=0;i<38;i++){
-    const x=61+rand()*5,y=rand()*12-8;
+    const x=62.5+rand()*2.5,y=rand()*11-9;
     const m=put(new T.DodecahedronGeometry(1.6+rand()*2.2,1),rock,x,y,rand()*2);
     m.rotation.set(rand(),rand(),rand());
   }
-  for(let i=0;i<15;i++)tree(69+rand()*4,rand()*22,2.6,5+rand()*6);
+  for(const mesh of objects.children.slice(graniteStart))if(mesh.position.z<-.5)upstream.add(mesh);
+  // Stream banks use their own canopy.
   box(65,13,-.65,13,24,.92,stoneMaterial());
   function stoneMaterial(){return tex('gravel',0x827965)}
   const stream=tex('floor',0x426466,.32,.18);
   for(let i=0;i<30;i++){
     const v=-4+i*.94,z=(v-4)*.142+1.9;
-    box(66+Math.max(0,v-4)*.26,v,z-.2,3.32,1.1,.32,stream).rotation.x=.142;
-    for(const j of [-1,1])put(new T.DodecahedronGeometry(.38+rand()*.38),rock,66+j*1.88+Math.max(0,v-4)*.26,v,z-.1).rotation.y=rand()*6;
+    box(66+Math.max(0,v-4)*.26+(v>8.9?3.1:0),v,z-.2,3.32,1.1,.32,stream).rotation.x=.142;
+    for(const j of [-1,1])put(new T.DodecahedronGeometry(.38+rand()*.38),rock,66+j*1.88+Math.max(0,v-4)*.26+(v>8.6?4.7:0),v,z-.1).rotation.y=rand()*6;
   }
   for(let i=0;i<58;i++){
     const a=rand()*Math.PI*1.8;
@@ -352,13 +367,13 @@ export function makeCitadel(S,root,shared){
   for(let i=0;i<values.count;i++){
     const x=values.getX(i)+3,v=-values.getZ(i)+42,q=roadPoint(x,v);
     let z=q.z-.24+Math.min(1,Math.max(0,(q.d-3)/3))*(rand()*.8-.3);
-    if(x>=-3&&v<40&&x<60)z=Math.min(z,-.35);
+    if(x>=-3&&v<40&&x<70)z=Math.min(z,-.35);
     if(v<-10)z-=(Math.abs(v)-10)*2;
     values.setY(i,z);
   }
   landscape.computeVertexNormals();put(landscape,dirt,3,42,0);
   // Independent room lighting and a local lamp that cannot power the rest of the site.
-  const lights=[];
+
   for(const y of [2.4,5.5,8.8])bench(45,y);
   for(let i=0;i<5;i++){
     const x=44.6+2.55*i;
@@ -368,16 +383,33 @@ export function makeCitadel(S,root,shared){
   sign(48,.17,2.25,3.1,'CREEK    /    INTAKE','MICRO HYDRO',Math.PI);
   for(let i=0;i<15;i++){
     const x=45+rand()*12;
-    const m=put(new T.DodecahedronGeometry(.45+rand()*.44,1),rock,x,.05,.6+rand()*3);
+    const m=put(new T.DodecahedronGeometry(.45+rand()*.44,1),rock,x,.05,-.21+rand()*.36);
     m.scale.set(1.7,1.45,.75);
   }
-  for(const [x,y,z] of [[6,5,3.7],[11,8,3.4],[30.5,6.5,5],[28,17,3.7],[47,16,3.65],[13,17,3.6],[10,26,3.5],[28,27,3.5],[44,25,3.5]]){
-    const l=new T.PointLight(0xffdb9c,0,11,1.7);l.position.set(x,z,-y);root.add(l);lights.push(l);
+  // Three slots cover adjacent fixtures. Leave the light count constant when
+  // crossing doorways, so Three doesn't need to compile another set of shaders.
+  const fixtures=[[6,5,3.7],[11,8,3.4],[29.2,9.95,3.36],[28,17,3.7],[47,16,3.65],[13,17,3.6],[10,26,3.5],[28,27,3.5],[44,25,3.5],[66.5,10.9,3.11]]
+    .map(([u,v,z],id)=>({p:new T.Vector3(u,z,-v),id,d:0}));
+  const lamps=Array.from({length:3},()=>{
+    const l=new T.PointLight(0xffdb9c,0,11,1.7);root.add(l);return l;
+  });
+  const eye=new T.Vector3();
+  function lightRooms(p,old){
+    eye.set(30.5-p.y,p.z,p.x-14);
+    for(const f of fixtures)f.d=eye.distanceTo(f.p);
+    fixtures.sort((a,b)=>a.d-b.d);
+    for(let i=0;i<lamps.length;i++){
+      const l=lamps[i],f=fixtures[i],east=f.id===9;
+      l.position.copy(f.p);l.color.setHex(east&&old?0xa9d0df:0xffdb9c);
+      const power=east?(old?16:30):f.id===2?(old?4.7:36):(old?.35:34);
+      const fade=1-T.MathUtils.smoothstep(f.d,9,14);
+      l.intensity=power*fade*T.MathUtils.smoothstep(fixtures[3].d-f.d,0,1.5);
+    }
   }
-  const lamp=new T.PointLight(0xffbf6a,0,6);lamp.position.set(29,1.3,-8.51);root.add(lamp);
+  const lamp=new T.PointLight(0xffbf6a,0,6);lamp.position.set(29.08,.72,-8.99);root.add(lamp);
   for(const x of [28.85,29.24])rod([x,8.44,.05],[x,8.44,.54],.024,steel);
   box(29.04,8.44,.43,.48,.21,.33,steel,objects,.035);
-  const bulb=enamel(0xf6e2bb);box(29.04,8.32,.43,.412,.035,.267,bulb);
+  const bulb=enamel(0x736d5d);box(29.04,8.32,.43,.412,.035,.267,bulb);
   box(29.04,8.56,.43,.412,.035,.267,bulb);
   // Exposed edges collect sediment. The protected path still has weathering.
   const stains=new T.Group();root.add(stains);
@@ -390,6 +422,33 @@ export function makeCitadel(S,root,shared){
     const x=rand()*42+1.4,y=rand()*12+.6;
     const m=put(new T.OctahedronGeometry(.034+rand()*.065),i%4?wood:leaves,x,y,.026,future);
     m.scale.set(1.55,.14,1);m.rotation.y=rand()*6;
+  }
+  // The full-height walls at 18 m and 43 m block sightlines across
+  // adjoining rooms. Keep walls, the terrace and all exterior views shared.
+  const partitions=[];
+  function divide(group){
+    const parts=[new T.Group(),new T.Group(),new T.Group()];
+    for(const o of [...group.children]){
+      if(!o.isMesh)continue;
+      const x=o.position.x,y=-o.position.z;
+      if(x<1||x>=59||y<0||y>=14)continue;
+      o.updateMatrix();
+      if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+      const bounds=o.geometry.boundingBox.clone().applyMatrix4(o.matrix);
+      const i=x<18?0:x<43?1:2;
+      if(bounds.min.z> -13.94&&bounds.max.z<-.06&&bounds.min.x>[1,18,43][i]&&bounds.max.x<[18,43,59][i])parts[i].add(o);
+    }
+    for(const o of parts){group.add(o);merge(o)}
+    partitions.push(parts);
+  }
+  function rooms(p){
+    const u=30.5-p.y,v=14-p.x,inside=u>1&&u<59&&v>.15&&v<13.75&&p.z<4.2;
+    upstream.visible=!inside||u>42.6;
+    for(const [a,b,c] of partitions){
+      a.visible=!inside||u<18.4;
+      b.visible=!inside||u>17.6&&u<43.4;
+      c.visible=!inside||u>42.6;
+    }
   }
   function merge(group){
     const bins=new Map();
@@ -531,6 +590,11 @@ export function makeCitadel(S,root,shared){
     visitorLight.position.set(u,2.26,-v);
     visitorLight.intensity=Math.min(1,Math.max(0,(v-19)/3))*(s.era===2060?13:3.6);
   }
+  const creekStart=objects.children.length;
+  const streamBank=creek({root,put,box,rod,objects,future,steel,glass,rock,rand,tex,S});
+  for(const mesh of objects.children.slice(creekStart))if(mesh.position.z<-.5)upstream.add(mesh);
+  const atriumTick=atrium({root,objects,intact,future,box,cylinder,rod,put,contact,rand,steel,brass,black,oak,wood,slab,ivory,warm,glass,leaves,cloth,tex});
+  patina(S,floorWet,{tile,slab,oak,wood,brass,steel,glass,rock,cloth});
   const collision=new Solids(hits);
   const floor=collision.floor.bind(collision);
   collision.floor=(x,y,z,step,r)=>{
@@ -540,14 +604,14 @@ export function makeCitadel(S,root,shared){
     return f;
   };
   return {shell,collision,box,put,rod,sign,contact,solid,oak,wood,steel,ivory,brass,black,blue,warm,glass,objects,future,intact,merge,
-    finish(){[objects,intact,future,stains,wing,shell].forEach(merge)},
+    finish(){[objects,intact,future].forEach(divide);[objects,intact,future,stains,wing,shell,upstream,streamBank.sediment].forEach(merge)},
     tick(s,t,GP){
       exhibitTick(s,t,GP);const old=s.era===2280;
-      future.visible=old;intact.visible=!old;stains.visible=old&&!s.hydro.protected;
-      lights.forEach((l,i)=>{const d=l.position.distanceTo(new T.Vector3(30.5-GP.y,GP.z,GP.x-14));l.intensity=(old?.35:34)*Math.max(0,Math.min(1,(14-d)/4))});
-      floorWet.value=old?1:0;tile.roughness=old?.18:.36;tile.color.set(old?0x646b64:0xdbcab1);
-      oak.color.set(old?0x817460:0xe8bd8c);slab.color.set(old?0x908d80:0xc6bdae);
-      lamp.intensity=s.atriumLit?6:0;bulb.emissive.set(s.atriumLit?0xffba57:0);bulb.emissiveIntensity=s.atriumLit?3:0;
+      streamBank.update(s,t);atriumTick(old);future.visible=old;intact.visible=!old;stains.visible=old&&!s.hydro.protected;
+      lightRooms(GP,old);rooms(GP);
+      floorWet.value=old?1:0;tile.roughness=old?.215:.56;tile.color.set(old?0x899490:0xbcb2a2);
+      oak.color.set(old?0x8c806b:0xe8bd8c);slab.color.set(old?0x908d80:0xc6bdae);
+      lamp.intensity=s.atriumLit?6.2:0;bulb.emissive.set(s.atriumLit?0xffba57:0);bulb.emissiveIntensity=s.atriumLit?3:0;
     }
   };
 }

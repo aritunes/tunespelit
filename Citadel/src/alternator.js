@@ -130,22 +130,32 @@ export function mountAlternator(root,S,rotor){
  map.wrapS=T.RepeatWrapping;map.repeat.x=-1;map.offset.x=1;
  const screen=new T.Mesh(new T.PlaneGeometry(.176,.216),new T.MeshBasicMaterial({map}));
  screen.rotation.y=-Math.PI/2;screen.position.set(31.86,1.35,-9.151);root.add(screen);
- let state=-1;
- return (h,future)=>{
+ screen.name='hydro-output';
+ // Only the transition from a fitted, stopped wheel triggers the spin-up cue.
+ // A resumed save at operating flow shows the settled output immediately.
+ let state=-1,power=0,last,testing=false;
+ return (h,future,dt)=>{
    gear.rotation.z=-rotor.rotation.x;pinion.rotation.z=3*rotor.rotation.x;
    wear.value=!future?0:h.protected?1:2;
    const active=!h.closed&&(!future||['lamp','done'].includes(h.step));
-   const next=active?2:future?0:1;
-   if(next===state)return;
+   if(last!==h){last=h;power=active?5:0;testing=false}
+   if(!active){power=0;testing=future&&h.step==='flow'}
+   else power=Math.min(5,power+(dt??1)*3.4);
+   const verified=testing&&power===5;
+   if(verified)testing=false;
+   const watts=Math.floor(power*10)/10;
+   screen.userData.watts=watts;
+   const next=active?2+watts:future?0:1;
+   if(next===state)return verified;
    state=next;c.fillStyle='#101917';c.fillRect(0,0,256,312);
    if(next){
      c.fillStyle='#bed2bd';c.font='bold 27px Segoe UI';c.fillText('OUTPUT',20,49);
-     c.fillStyle='#f8f6df';c.font='bold 78px Segoe UI';c.fillText(active?'5 W':'0 W',20,160);
-     for(let i=0;i<10;i++){c.fillStyle=active?'#add87b':'#303934';c.fillRect(20+i*22,270-i*6,15,12+i*6)}
+     c.fillStyle='#f8f6df';c.font='bold 78px Segoe UI';c.fillText(watts+' W',20,160,222);
+     for(let i=0;i<10;i++){c.fillStyle=i<watts*2?'#add87b':'#303934';c.fillRect(20+i*22,270-i*6,15,12+i*6)}
    }else{
      c.strokeStyle='#49514b';c.lineWidth=2;
      for(let i=0;i<8;i++){c.beginPath();c.moveTo(117,131);c.lineTo(99+45*Math.cos(i),121+44*Math.sin(i));c.lineTo(103+232*Math.cos(i),120+183*Math.sin(i));c.stroke()}
    }
-   map.needsUpdate=true;
+   map.needsUpdate=true;return verified;
  };
 }
