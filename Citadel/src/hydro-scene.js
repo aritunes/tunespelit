@@ -4,6 +4,7 @@ import { plan,local,navTarget,zoneFor,drawPlan } from './atlas.js';
 import { makeCitadel } from './citadel.js';
 const LAND_AT={x:-45,y:66.5,z:9.5,yaw:-Math.PI/2};
 
+import { wheelService } from './wheel-service.js';
 import { gallery } from './gallery.js';
 export function makeHydro(G, scene, begin, S, shared) {
   const {ui,audio,W,player} = G;
@@ -30,10 +31,10 @@ export function makeHydro(G, scene, begin, S, shared) {
     return mesh;
   }
   function pedestal(x,y,z,m) {
-    box(x,y,z-.54,.46,.45,.86,dark);
-    box(x,y,z-.13,.68,.62,.09,m);
-    box(x,y,z-.18,.66,.6,.025,copper);
-    box(x,y,z-.95,.59,.56,.05,dark);
+    box(x,y,z-.54,.46,.45,.86,dark,campus.objects);
+    box(x,y,z-.13,.68,.62,.09,m,campus.objects);
+    box(x,y,z-.18,.66,.6,.025,copper,campus.objects);
+    box(x,y,z-.95,.59,.56,.05,dark,campus.objects);
   }
   for(const id of ['scan','fit','call','table','shelf','kit','gate','print']) pedestal(...sites[id],id==='fit'?teal:oak);
   const module=new T.Group();module.position.set(10,1.18,-6);root.add(module);
@@ -75,13 +76,6 @@ export function makeHydro(G, scene, begin, S, shared) {
     blades.push(blade);
     if(i<6)for(const x of [-.22,.22])box(x,0,0,.055,.085,2,rim,rotor).rotation.x=a;
   }
-  put(new T.CylinderGeometry(.18,.18,.77,24),copper,32.5,7,1.4).rotation.z=Math.PI/2;
-  for(const y of [5.66,8.34]) {
-    box(32.52,y,1.52,.11,.16,3.04,dark);
-    box(32.52,y,2.68,.125,.18,.06,amber);
-  }
-  box(32.52,7,3.02,.32,3.03,.15,oak);
-  box(32.52,7,2.92,.1,2.54,.035,amber);
   box(32.5,7.65,.12,.69,7.1,.2,dark);
   const stream=box(32.5,7.65,.24,.53,7,.04,water);
   const glints=Array.from({length:13},(_,i)=>box(32.32+(i%4)*.11,4.5,.266,.035,.16,.01,ice));
@@ -90,13 +84,47 @@ export function makeHydro(G, scene, begin, S, shared) {
   for(let i=0;i<7;i++)box(31.95,4.63+i*.115,.43,.55,.042,.08,rim);
   const debris=Array.from({length:6},(_,i)=>box(31.95,4.73+i*.1,.5+.02*i,.35,.08,.07,oak));
   box(31.9,3.5,1.24,.49,.5,.31,pale);
-  box(31.64,3.5,1.23,.02,.3,.085,ice);
+
   for(const obj of root.children.slice(before))plant.add(obj);
-  const galleryTick=gallery({S,scene:plant,root:plant,rotor,box,put,ring,mat,led,dark,copper,oak,water,rim,glints,blades});
+  // Keep the repair position visible even without the optional service pack.
+  rotor.name='micro-hydro-rotor';
+  const repairBlade=blades[2];repairBlade.name='fallback-paddle';
+  const fallbackRack=new T.Group();plant.add(fallbackRack);
+  const spareBlade=box(31.772,7,1.17,.084,.53,.285,mat(0xe4a058,.15),fallbackRack);
+  spareBlade.name='fallback-spare';
+  const clip=mat(0xe4ac48,.22);
+  for(const a of [-1,1]){
+    box(31.708,7+.192*a,1.11,.051,.041,.19,clip,fallbackRack);
+    box(31.781,7+.192*a,1.03,.161,.041,.038,clip,fallbackRack);
+  }
+  const socket=box(-.266,-.84,.484,.049,.119,.133,clip,rotor);
+  socket.name='fallback-socket';
+  const galleryTick=gallery({S,scene:plant,root:plant,rotor,box,put,ring,mat,led,dark,copper,oak,water,rim,glints,blades,stream});
+  for(const light of [...plant.children])if(light.isPointLight){
+    light.position.x+=plant.position.x;root.add(light);
+  }
+  // A partial import must not leave the original wheel invisible.
+  let service;
+  if(new URLSearchParams(globalThis.location.search).get('wheel')!=='procedural'){
+    const original=[...rotor.children],fixed=[...plant.children];
+    try{
+      service=wheelService(rotor,repairBlade,S);
+      fallbackRack.visible=valve.visible=handle.visible=false;
+    }catch(error){
+      for(const child of [...rotor.children])if(!original.includes(child))rotor.remove(child);
+      for(const child of [...plant.children])if(!fixed.includes(child))plant.remove(child);
+      for(const child of original)child.visible=true;
+      console.warn('Using procedural hydro wheel',error);
+    }
+  }
+  const copyFrom=service?plant.getObjectByName('service-spare'):spareBlade;
+  const printout=copyFrom.clone();
+  printout.position.set(31.856,service?1.506:1.494,-3.5);
+  printout.rotation.set(0,service?Math.PI/2:0,Math.PI/2,'ZYX');
+  printout.name='fabricated-paddle';plant.add(printout);
   const marker=put(new T.OctahedronGeometry(.09),amber,0,0,0);
   const halo=ring(0,0,0,.16,.009,amber);
-  campus.finish(); const pool=new T.PointLight(0xffbb68,0,5);
-  pool.position.set(29,1.1,-8.6);
+  campus.finish();
   const current=()=>G.state.hydro;
   function location(id){
     const h=current();
@@ -138,7 +166,7 @@ export function makeHydro(G, scene, begin, S, shared) {
       begin(s,LAND_AT);G.mood(null,'dawn2280',.5);ui.fade(1,0);requestAnimationFrame(()=>ui.fade(0,3));
       ui.say('2280','Two hundred and twenty years later. The capsule is quiet.');
     }else{
-      ui.say(old==='call'?'RADIO':s.era===2060?'GUIDE':'FIELD LOG',line);
+      ui.say(old==='call'?'RADIO':s.era===2060?'GUIDE':'FIELD LOG',old==='flow'?'Flow restored. Checking the generator…':line);
       if(old==='done'&&id==='cabinet')audio.music?.cue('reunion');
       if(old==='fit')G.mood(null,'dusk',6);
       if(old==='call'){G.mood(null,'storm',10);audio.music?.cue('signal')}
@@ -159,6 +187,8 @@ export function makeHydro(G, scene, begin, S, shared) {
   function tick(dt,time){
     const h=current(),future=G.state.era===2280;
     const [id,text,action]=objective(h);campus.tick(G.state,time,player);
+    const u=30.5-player.y,v=14-player.x;
+    plant.visible=!(u>1&&u<42.6&&v>.15&&v<13.75&&player.z<4.2);
     if(!G.state.known.includes('hydro')&&zoneFor(player)==='hydro')G.state.known.push('hydro');
     ui.objective(text,[]);
     const point=sites[id];
@@ -175,20 +205,29 @@ export function makeHydro(G, scene, begin, S, shared) {
     signal.visible=!future&&h.step==='call'&&Math.sin(time*5)>0;
     const repaired=['flow','lamp','done'].includes(h.step);
     const broken=future&&!h.protected&&!repaired;
-    rim.color.set(broken?0x843d1e:0x9d804b);blades[2].visible=!broken;
+    rim.color.set(broken?0x843d1e:0x9d804b);if(service)service(h,future);
+    else{
+      repairBlade.visible=!future||repaired;
+      spareBlade.visible=!future||(h.protected&&!repaired);socket.visible=future&&!repaired;
+      if(future&&!repaired)rotor.rotation.x=-Math.PI/6;
+    }
+    printout.visible=future&&!h.protected&&h.step==='fitBlade';
     debris.forEach(m=>m.visible=broken&&!['print','fitBlade'].includes(h.step));
     handle.rotation.x=h.closed?Math.PI/2:0;
     stream.visible=!h.closed;
     glints.forEach((m,i)=>{m.visible=!h.closed;m.position.z=-11+(time*1.5+i*.53)%6.8});
+    if(future&&h.step==='flow')rotor.rotation.x=-Math.PI/6;
     if(!h.closed&&(!future||repaired))rotor.rotation.x+=dt*.67;
-    galleryTick(h,future,time,dt);
-    pool.intensity=h.step==='done'?2.8:0;
+    if(galleryTick(h,future,time,dt)&&h.step==='lamp'){
+      audio.play('tick');ui.say('FIELD LOG','Five watts steady. Enough for one light at the Atrium desk.');
+    }
     if(future)W.circuits.lamp.target=h.step==='done'?1:0;
     if(future&&zoneFor(player)==='atrium'&&!['kit','done'].includes(h.step))audio.music?.cue('garden');
   }
   return {root,items,way,tick,approach(active){
       campus.shell.visible=!active;
       if(active){
+        plant.visible=true;
         root.visible=true;
         campus.tick({...G.state,hydro:G.state.returnRoute},0,player);
       }

@@ -10,7 +10,8 @@ import earth_c from './assets/earth_c.webp'; import earth_a from './assets/earth
 import leafUV from './assets/leaf.json';
 import trace2060 from './assets/trace2060.webp';
 import trace2280 from './assets/trace2280.webp';
-const ALL = { trace2060, trace2280, worn_c, worn_n, concrete_c, concrete_n, floor_c, floor_n, oak_c, oak_n, metal_c, metal_n, rust_c, rust_n, panel_c, panel_n, rock_c, rock_n, bark_c, bark_n, cloth_c, cloth_n, forest_c, forest_n, moss_c, moss_n, litter_c, litter_n, gravel_c, gravel_n, sea_n, leaf_c, leaf_n, tree_c, tree_n, sky_arrive, sky_dusk, sky_storm, sky_day2280, sky_dawn2280, sky_squall2280, cov_squall2280, sky_eve2280, cov_arrive, cov_dusk, cov_storm, cov_day2280, cov_dawn2280, cov_eve2280, earth_c, earth_a };
+import creek from './assets/creek.webp';
+const ALL = { creek, trace2060, trace2280, worn_c, worn_n, concrete_c, concrete_n, floor_c, floor_n, oak_c, oak_n, metal_c, metal_n, rust_c, rust_n, panel_c, panel_n, rock_c, rock_n, bark_c, bark_n, cloth_c, cloth_n, forest_c, forest_n, moss_c, moss_n, litter_c, litter_n, gravel_c, gravel_n, sea_n, leaf_c, leaf_n, tree_c, tree_n, sky_arrive, sky_dusk, sky_storm, sky_day2280, sky_dawn2280, sky_squall2280, cov_squall2280, sky_eve2280, cov_arrive, cov_dusk, cov_storm, cov_day2280, cov_dawn2280, cov_eve2280, earth_c, earth_a };
 export const IMG = {}, LEAF = leafUV, LM = { key: lmKey };
 // six grey sheets stacked in one tall picture -> two textures of three
 async function sheets(bytes) {
