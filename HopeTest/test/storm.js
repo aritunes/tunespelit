@@ -1,4 +1,4 @@
-// Can be run from the v0.13.3 title screen in a fresh test profile with ?hold=1&q=max or ?hold=1&q=low.
+// Can be run from the v0.13.4 title screen in a fresh test profile with ?hold=1&q=max or ?hold=1&q=low.
 async function testStorm(api) {
   function check(ok, label) { if (!ok) throw Error(label); }
   const key = 'aritunes.hopetest.v013.save.v1';
@@ -6,7 +6,7 @@ async function testStorm(api) {
   const input = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }));
   const quality = api.opts.quality;
   const full = quality !== 'low';
-  check(document.title.includes('v0.13.3'), 'Wrong build');
+  check(document.title.includes('v0.13.4'), 'Wrong build');
   check(!document.getElementById('title').hidden, 'Title hidden');
   document.getElementById('study').click();
   api.advance(8); api.draw();
@@ -59,6 +59,11 @@ async function testStorm(api) {
   look(11.7,5.1,19.12,8.35,.86);
   api.advance(15);check(part('Neck').rotation.x>.6,'Exhibit woke in the dark');
   tap('KeyF');api.advance(139);api.paint(.016);
+  check(api.mistActive===full,'Wrong Blackout mist preset');
+  tap('KeyV');api.paint(.016);
+  check(!api.mistActive,'Volumetric pass did not stop');
+  tap('KeyV');api.paint(.016);
+  check(api.mistActive===full && api.renderer.getContext().getError()===0,'Failed to resume torch scattering');
   check(part('Shoulder').rotation.x < -1 && part('Neck').rotation.y < 0,'Gesture did not point to reception');
   check(part('Truss').rotation.x>.78 && part('Spray').visible,'Frame or splash timing');
   tap('KeyF');api.advance(48);

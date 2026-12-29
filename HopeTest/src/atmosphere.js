@@ -8,7 +8,7 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
   const max = opts.quality === 'max';
   const mist=makeDrift();
   const uniforms = {
-    uDraft:{value:mist.map},
+    uDraft:{value:mist.map}, uBeamDepth:{value:null}, uBeamMatrix:{value:new T.Matrix4()},
     tDiffuse: {value:null}, uDepth:{value:null}, uNear:{value:camera.near}, uNoise:shared.uNoise,
     uEye:{value:camera.position}, uCam:{value:camera.matrixWorld},
     uTan:{value:new T.Vector2()}, uSun:{value:new T.Vector3()},
@@ -21,20 +21,55 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
     vertexShader:`varying vec2 vUv;
     void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:`varying vec2 vUv;
-    uniform sampler2D uDraft, uDepth,uNoise;
+    uniform sampler2D uDraft, uDepth,uNoise,tDiffuse;
+    uniform highp sampler2DShadow uBeamDepth;
+    uniform mat4 uBeamMatrix;
     uniform highp sampler2DShadow uShadow;
     uniform mat4 uMatrix,uCam;
     uniform vec3 uEye,uSun,uLight,uOrigin,uAxis;uniform float uDark;
     uniform vec2 uTan;
     uniform float uNear,uT,uRain,uRepair,uFuture,uHand,uShow;
-    const int taps = ${max?28:14};
+    const int taps = ${max?36:16};
     float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
     float visibility(vec3 p){
       vec3 uv=(uMatrix*vec4(p,1.)).xyz;
       return texture(uShadow,uv-vec3(0.,0.,.00024));
     }
+    // Single diffuse return from nearby visible surfaces. Work in metres in
+    // view space and discard the hand, the sky and discontinuities in depth.
+    vec3 surface(vec2 uv) {
+      float z=uNear/max(.000001,1.-textureLod(uDepth,uv,0.).x);
+      return vec3((uv*2.-1.)*uTan,-1.)*z;
+    }
+    vec3 diffuseReturn(vec2 uv,float z,float seed) {
+      if(z<.61 || z>20.)return vec3(0.);
+      vec2 texel=1./vec2(textureSize(uDepth,0));
+      vec3 p=vec3((uv*2.-1.)*uTan,-1.)*z;
+      vec3 a=surface(uv+vec2(texel.x,0.))-p;
+      vec3 b=p-surface(uv-vec2(texel.x,0.));
+      vec3 c=surface(uv+vec2(0.,texel.y))-p;
+      vec3 d=p-surface(uv-vec2(0.,texel.y));
+      vec3 normal=cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d);
+      normal/=max(1.e-9,length(normal));
+      vec3 diffuse=vec3(0.);
+      float phi=seed*6.28318;
+      vec2 axis=vec2(cos(phi),sin(phi));
+      for(int k=0;k<12;k++){
+        axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
+        float rad=(float(k)+.4+seed)*.08333;
+        vec2 st=uv+axis*(.095+rad*rad*1.72)/((2.*z)*uTan);
+        if(any(greaterThan(abs(st-.5),vec2(.495))))continue;
+        vec3 q=surface(st),v=q-p;
+        float r2=dot(v,v);
+        float weight=max(0.,dot(normal,v)*inversesqrt(r2+.001)-.08);
+        weight*=(1.-smoothstep(.75,5.25,r2))*smoothstep(.56,.95,-q.z);
+        vec3 light=max(vec3(0.),textureLod(tDiffuse,st,0.).rgb);
+        diffuse+=light/(1.+light*1.65)*weight;
+      }
+      vec3 receiver=textureLod(tDiffuse,uv,0.).rgb;
+      return diffuse*(.68/12.)*(.44+min(vec3(.64),sqrt(max(vec3(0.),receiver))));
+    }
     void main(){
-
       vec3 vecToPixel=mat3(uCam)*vec3((vUv*2.-1.)*uTan,-1.);
       vec3 rd=normalize(vecToPixel);
       float depth=uNear/max(.000001,1.-texture2D(uDepth,vUv).r);
@@ -64,6 +99,14 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
         float haze=(.0048+uRain*.006)*(.46+.95*n.b);
         float density=(haze+low)*bounds;
         density*=mix(1.,.82+.45*floorFog,uDark);
+        // Plumes roll off the bay. Small eddies shear faster at ankle height.
+        float veil=0.;
+        if(uDark>.5){
+          vec2 swirl=st*.224+vec2(.11*p.y,.067*uT)+.29*n.gr;
+          float curl=textureLod(uNoise,swirl,0.).b;
+          veil=smoothstep(.22,.77,.57*whorl+.43*curl);
+          density+=bounds*(.0028+.009*edge*veil+.037*floorFog*veil*(.48+draft));
+        }
         float tau=1.-exp(-density*stride);
         vec3 ambient=mix(vec3(.16,.18,.22),vec3(.131,.162,.188),uFuture);
         vec3 tint=ambient*mix(.24,1.02,edge)*mix(1.,.32,uDark);
@@ -89,8 +132,16 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
         if(uDark>.5){
           vec3 a=p-vec3(16.62,.91,-10.07);
           tint+=vec3(.6,.11,.015)*(.3+.7*rolling)/(1.+6.*dot(a,a));
-          float lane=exp(-abs(p.z+5.25+.12*p.x-.72*p.y)*.85);
-          tint+=vec3(.115,.24,.42)*lane*opening*edge*(.4+rolling*1.8);
+          // Match the projected moon in the bay, independent of daytime sun.
+          vec2 window=vec2(-p.z,p.y)+run*vec2(.175,.184);
+          vec2 ribs=abs(fract((window-vec2(1.,.58))/vec2(1.86,2.52)+.5)-.5)*vec2(1.86,2.52);
+          float pane=smoothstep(.052,.19,ribs.x)*smoothstep(.042,.17,ribs.y);
+          float lane=exp(-abs(window.x-8.8)*.57)*edge*(1.-smoothstep(7.4,7.8,window.y));
+          float forward=pow(max(0.,dot(rd,normalize(vec3(.977,.18,-.171)))),8.);
+          tint+=vec3(.22,.43,.75)*lane*pane*(.24+veil*1.24)*(.38+forward*.94);
+          tint+=vec3(.079,.172,.31)*floorFog*(.26+veil)*(.28+.6*edge);
+          vec3 west=p-vec3(2.6,1.8,-7.);
+          tint+=uRepair*vec3(1.,.37,.074)*2.65/(1.3+dot(west,west));
         }
         // Bounce in the low mist leads the eye toward the repaired desk.
         vec3 toDesk=vec3(17.39,1.57,-10.54)-p;
@@ -101,6 +152,14 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
           float ct=dot(normalize(q),uAxis);
           float cone=smoothstep(.88,.963,ct)*(.34+.66*smoothstep(.966,.998,ct));
           float shaftLight=cone*uHand/(1.+.175*dot(q,q));
+          if(uDark>.5 && cone>.001){
+            vec4 shadow=uBeamMatrix*vec4(p,1.);
+            vec3 uvz=shadow.xyz/max(.001,shadow.w);
+            if(all(lessThan(abs(uvz.xy-.5),vec2(.5))) && uvz.z>.0 && uvz.z<1.){
+              shaftLight*=mix(.065,1.,texture(uBeamDepth,uvz-vec3(0.,0.,.00068)));
+            }
+            shaftLight*=.79+.56*veil;
+          }
           tint+=vec3(1.,.82,.64)*shaftLight*(.42+.81*whorl);
         }
         L+=through*tint*tau;
@@ -122,6 +181,7 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
           L+=through*vec3(1.,.422,.089)*glow*uRepair*(.05+.068*uRain);
         }
       }
+      ${max?'if(uDark>.5)L+=through*diffuseReturn(vUv,depth,shift);':''}
       gl_FragColor=vec4(L,through);
     }`
   });
@@ -156,6 +216,7 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
   const composite=shader.render.bind(shader);
   shader.render=(renderer,out,src,dt,mask)=>{
     volume.setSize(Math.ceil(src.width*scale),Math.ceil(src.height*scale));
+    uniforms.uDepth.value=src.depthTexture;
     march.render(renderer,volume,src,dt,false);
     shader.uniforms.uSize.value.set(volume.width,volume.height);
     shader.uniforms.tFog.value=volume.texture;
@@ -191,6 +252,8 @@ export function makeAtmosphere(scene, shared, sun, camera, opts, W) {
     mist.update(dt,state.era,W.doors['atrium-terrace'].open,active && fan?W.circuits.lamp.out:0);
     const ty=Math.tan(camera.fov*Math.PI/360)/camera.zoom;
     uniforms.uShadow.value=sun.shadow.map.depthTexture;
+    uniforms.uBeamDepth.value=torch.shadow.map?.depthTexture ?? uniforms.uShadow.value;
+    uniforms.uBeamMatrix.value.copy(torch.shadow.matrix);
     uniforms.uTan.value.set(ty*camera.aspect,ty);
     uniforms.uSun.value.copy(dir);
     uniforms.uLight.value.copy(mood.key).multiplyScalar(mood.keyI*.48);
