@@ -1,5 +1,11 @@
 # HopeTest · AriTunes edition
 
+## AriTunes v0.13.3 · Blackout
+
+In 2280 a broken lintel swings down, shedding glass into the flooded atrium. Shine the flashlight on the seated exhibit for a short diagnostic gesture toward reception. The gesture is optional. The repair uses the original scanner, driver, cable and work light.
+
+The storm scene adds wind-driven ferns, vines and seed heads, exposed roots and steel, chipped concrete, water marks, bent pipes and broken plinth cladding. Storm damage follows a scripted sequence and resets with the mission. The campaign and v0.13 save keys are unchanged.
+
 ## AriTunes v0.13.2 · Blackout
 
 The case now has a mechanical latch, seven reflector strips and a hinged cover. The flashlight scan exposes the copper driver. Pick it up and follow the moving signal down the armoured cable. Hold Use to insert and turn the module. Releasing early withdraws it without spending the part. The repaired lamp swings on its yoke and warms up.

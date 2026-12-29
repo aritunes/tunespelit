@@ -134,6 +134,28 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
           diffuseColor.rgb*=1.-.49*rivulet-.2*base;
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.118,.135,.041)*(.4+fine),base*crust*.78);
           diffuseColor.rgb+=vec3(.16,.131,.084)*(.55*salt+.21*rivulet)*crust;
+          // In-situ concrete, form ties and water leaching down the panel joints.
+          if(uAtrium.w>.5 && (vWP.x<.24 || (vWP.z< -9.35 && vWP.z> -11.12 && vWP.y<1.13) || (vWP.x<12.5&&vWP.x>9.&&vWP.z< -8.7))){
+            vec2 wall=vec2(dot(vWP.xz,vec2(.877,.48)),vWP.y);
+            if(vWP.x<.24)wall.x=-vWP.z;
+            float size=max(.0004,fwidth(wall.y)+fwidth(wall.x));
+            vec2 cell=fract(wall/vec2(1.48,.89)+.272)-.5;
+            vec2 offset=(abs(cell)-vec2(.381,.339))*vec2(1.48,.89);
+            float joint=.5-max(abs(cell.x),abs(cell.y));
+            float tie=length(offset);
+            vec3 grain=texture2D(uNoise,wall*2.7).rgb;
+            float panel=1.-smoothstep(.001,.004+size,joint);
+            float pocket=1.-smoothstep(.011,.018+size,tie);
+            float lip=1.-smoothstep(.002,.006+size,abs(tie-.02));
+            float bloom=smoothstep(.35,.68,mineral.g*.72+grain.b*.35);
+            float run=(1.-smoothstep(.009,.058,abs(offset.x)+.026*(grain.r-.5)))*step(.0,offset.y*sign(cell.y))*bloom;
+            float groove=1.-smoothstep(.004,.072,joint);
+            diffuseColor.rgb*=1.-.49*panel-.48*pocket-.17*groove;
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.118,.046,.023),run*.62);
+            diffuseColor.rgb+=vec3(.12,.10,.079)*(lip+groove*.4)*crust;
+            gRough=mix(gRough,.29,min(1.,bloom*.51+run*.48));
+            gN=normalize(gN+mat3(viewMatrix)*vec3(grain.r-.5,grain.g-.5,grain.b-.5)*(.18+.21*panel));
+          }
           gRough=mix(gRough,.27,rivulet*.83*uRain);
           gN=normalize(gN+mat3(viewMatrix)*vec3(mineral.g-.5,0.,mineral.b-.5)*.23*(crust+base));
         }

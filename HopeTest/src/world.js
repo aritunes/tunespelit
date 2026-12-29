@@ -294,7 +294,7 @@ export function makeWorld(scene, S) {
     });
     // plinths
     for (const [x, y, r] of [[20.6, 8.6, 1.3], [21.2, 3.9, 1.05]]) { cyl(g, c, x, y, 0.07, r, 0.36, { seg: 40 }); cyl(g, strip('exhibits', '#ffb765', 4.5), x, y, 0.02, r - 0.08, 0.05, { seg: 40 }); const k = r * 0.8; solid([x - k, x + k, y - k, y + k, 0, 0.43]); emit(g, [x, y - r - 0.2, 0.5], '#ffb060', 3, 4, 'exhibits', '2060'); }
-    robot(g, 20.6, 8.6, 0.43, '2060', 'stand', -Math.PI / 2 + 0.25); robot(g, 19.12, 8.35, -0.80, '2280', 'sit', -Math.PI / 2 - 0.15); robot(g, 13.6, 9.6, 0.11, '2280', 'fallen', 0.7, Math.PI / 2 - 0.04); hound(g, 21.2, 3.9, 0.43);
+    robot(g, 20.6, 8.6, 0.43, '2060', 'stand', -Math.PI / 2 + 0.25); W.dyn.sentry=robot(g, 19.12, 8.35, -0.80, '2280', 'sit', -Math.PI / 2 - 0.15); robot(g, 13.6, 9.6, 0.11, '2280', 'fallen', 0.7, Math.PI / 2 - 0.04); hound(g, 21.2, 3.9, 0.43);
     for (const [x, y, k] of [[19.2, 9.3, 0], [20.0, 3.2, 1]]) { solid([x - 0.12, x + 0.12, y - 0.12, y + 0.12, 0, 1.1]); infoStand(S, W, { V, put: (tag, o) => obj(g, tag, o), strip }, x, y, k); }
     // seats, planters
     for (const [x, y, r] of [[23.6, 10.9, 0.62], [23.7, 9.4, 0.5], [23.6, 6.2, 0.55], [23.7, 5.0, 0.45]]) { { const e = 0.045, P = [[0, 0.02], [r - 0.06, 0.02], [r - 0.06, 0.06], [r - 0.012, 0.075], [r, 0.11], [r, 0.40 - e], [r - e * 0.3, 0.40 - e * 0.3], [r - e, 0.40], [r * 0.5, 0.412], [0, 0.414]].map(p => new THREE.Vector2(...p)), ge = new THREE.LatheGeometry(P, 40); ge.translate(...V(x, y, 0).toArray()); geo(g, mat(A, 'cloth'), ge); } solid([x - r * 0.8, x + r * 0.8, y - r * 0.8, y + r * 0.8, 0, 0.45]); }

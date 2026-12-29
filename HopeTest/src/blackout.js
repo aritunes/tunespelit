@@ -1,8 +1,9 @@
+import {makeRuin} from './ruin.js';
 import {makeHardware} from './hardware.js';
 import * as T from 'three';
 
 // A no-save training route. Plan coordinates use x,y,height and render in x,height,-y.
-export function makeBlackout(G, story, input) {
+export function makeBlackout(G, story, input, S) {
   const {W,ui,player,solids,audio}=G;
   const room=new T.Group();
   room.name='Blackout';
@@ -10,12 +11,13 @@ export function makeBlackout(G, story, input) {
   W.groups.L1.add(room);
   const position=[16.62,10.26,.79];
   const hardware=makeHardware(room);
+  const ruin=makeRuin(room,W,S);
   let progress=0,seen=false,taken=false,complete=false,on=false,hot=false;
   const controls=()=>input.device==='pad'?'Y':input.device==='touch'?'Light':'F';
   const reset=enabled=>{
     on=enabled; room.visible=on && G.state.era===2280;
     progress=0;seen=taken=complete=hot=false;
-    hardware.reset();
+    hardware.reset();ruin.reset(enabled);
   };
   story.items.push({
     id:'driver',p:position,reach:2.85,r:.58,prio:3,
@@ -46,6 +48,7 @@ export function makeBlackout(G, story, input) {
       }
     }
     complete=!!G.state.atriumLit;
+    ruin.tick(active?dt:0,player,beam,complete);
     hardware.update(active?dt:0,seen,taken,complete,progress,hold,hot);
   }
   function objective(){

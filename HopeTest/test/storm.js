@@ -1,4 +1,4 @@
-// Can be run from the v0.13.2 title screen in a fresh test profile with ?hold=1&q=max or ?hold=1&q=low.
+// Can be run from the v0.13.3 title screen in a fresh test profile with ?hold=1&q=max or ?hold=1&q=low.
 async function testStorm(api) {
   function check(ok, label) { if (!ok) throw Error(label); }
   const key = 'aritunes.hopetest.v013.save.v1';
@@ -6,7 +6,7 @@ async function testStorm(api) {
   const input = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }));
   const quality = api.opts.quality;
   const full = quality !== 'low';
-  check(document.title.includes('v0.13.2'), 'Wrong build');
+  check(document.title.includes('v0.13.3'), 'Wrong build');
   check(!document.getElementById('title').hidden, 'Title hidden');
   document.getElementById('study').click();
   api.advance(8); api.draw();
@@ -54,6 +54,16 @@ async function testStorm(api) {
   const rig=api.W.groups.L1.getObjectByName('Blackout');
   const part=n=>rig.getObjectByName(n);
   check(!part('Module').visible && !part('Current').visible && part('Rotor').visible,'Hardware not reset');
+  check(!api.W.dyn.sentry.visible && part('Surveyor').visible,'Duplicate or missing robot');
+  check(part('FoliageBreach') && part('Truss').rotation.x<.18,'Bad initial storm state');
+  look(11.7,5.1,19.12,8.35,.86);
+  api.advance(15);check(part('Neck').rotation.x>.6,'Exhibit woke in the dark');
+  tap('KeyF');api.advance(139);api.paint(.016);
+  check(part('Shoulder').rotation.x < -1 && part('Neck').rotation.y < 0,'Gesture did not point to reception');
+  check(part('Truss').rotation.x>.78 && part('Spray').visible,'Frame or splash timing');
+  tap('KeyF');api.advance(48);
+  check(!part('Spray').visible && part('Shard9').position.y<.065,'Shards did not settle');
+  check(api.G.state.electronics===0 && !api.blackout.seen,'Gesture skipped the scan');
   const aim=()=>look(15.05,8.35,16.62,10.26,.79);
   aim();api.advance(66);tap('KeyE');api.advance(3);
   check(!api.blackout.seen && !api.blackout.taken && api.G.state.electronics===0,'Pickup without beam');
@@ -80,6 +90,7 @@ async function testStorm(api) {
   api.G.save();check(localStorage.getItem(key)===keep,'Blackout overwrote campaign');
   tap('KeyT');api.advance(7);api.paint(.016);
   check(!api.blackout.on && api.G.state.era===2060,'Exit blackout');
+  check(!rig.visible && api.W.dyn.sentry.visible,'Campaign exhibit not restored');
   check(api.renderer.getContext().getError()===0,'Flashlight rendering error');
   return {quality, blackout:true, ripples, wakes, door:true, fan:true, switched:true, mist:api.mistActive, zone:api.zone, era:api.G.state.era, saved: false};
 }
