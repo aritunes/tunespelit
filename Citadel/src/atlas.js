@@ -1,3 +1,4 @@
+import {localPower,surfaceTime,SUNSET_SECONDS} from './evening.js';
 // Citadel coordinates in metres. Only the engine adapter uses an L1-relative height.
 export const plan=(u,v,h=0)=>[14-v,30.5-u,h];
 export const local=p=>[30.5-p.y,14-p.x,p.z];
@@ -66,5 +67,11 @@ export function drawPlan(player,s,target,goal){
  g.save();g.translate(X(u),Y(v));g.rotate(player.yaw);g.fillStyle='#85f7ff';g.beginPath();g.moveTo(0,10);g.lineTo(-7,-8);g.lineTo(7,-8);g.fill();g.restore();
  el('mapt').textContent='CITADEL / '+s.era;
  el('maplv').textContent=wide?'VISITOR ROAD':'L1   +60 m';
- el('mapn').textContent=goal;
+ const e=s.hydro?.evening;
+ if(e){
+   const p=localPower(s.hydro);
+   el('mapt').textContent='2280   /   '+surfaceTime(e);
+   el('maplv').textContent=e.elapsed>=SUNSET_SECONDS?'NIGHT':'EVENING';
+   el('mapn').textContent=goal+'  ·  Field '+Math.round(e.fieldWh)+' Wh  ·  Pod '+Math.round(e.stationWh)+' Wh  ·  Hydro '+p.gross+' W  ·  Free '+p.available+' W';
+ }else el('mapn').textContent=goal;
 }

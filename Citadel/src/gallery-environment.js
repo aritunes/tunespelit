@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {darkening} from './evening.js';
 import {image} from './textures.js';
 
 export function galleryEnvironment({S,root,structure,fixed,vines,put,tex,steel,gold,glass,basin,spill,slab,water}) {
@@ -8,17 +9,19 @@ export function galleryEnvironment({S,root,structure,fixed,vines,put,tex,steel,g
  const creek=image('creek',true,T.ClampToEdgeWrapping);
  S.galleryCreek=creek;
  const age={value:0}, time={value:0};
- const common={uAge:age,uTime:time,uWater:{value:S.sea},uSky:{value:creek},uNoise:{value:S.noise}};
+ const sunset={value:1};
+ const common={uSunset:sunset,uAge:age,uTime:time,uWater:{value:S.sea},uSky:{value:creek},uNoise:{value:S.noise}};
  const vertexShader='varying vec2 q; void main(){q=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
  function shader(body,transparent=false){
  return new T.ShaderMaterial({uniforms:common,vertexShader,transparent,depthWrite:!transparent,side:T.DoubleSide,
- fragmentShader:`varying vec2 q; uniform float uTime,uAge,uDamp;uniform sampler2D uSky,uWater,uNoise;
+ fragmentShader:`varying vec2 q; uniform float uTime,uAge,uDamp,uSunset;uniform sampler2D uSky,uWater,uNoise;
  vec3 tint(vec3 c){
    float y=dot(c,vec3(.28,.61,.11));
    return mix(c*vec3(1.14,1.06,.94),mix(c,vec3(y),.76)*vec3(.31,.43,.49)+vec3(.008,.015,.022),uAge);
  }
  void main(){
  ${body}
+ gl_FragColor.rgb*=uSunset;
  #include <colorspace_fragment>
  }`});
  }
@@ -218,11 +221,12 @@ export function galleryEnvironment({S,root,structure,fixed,vines,put,tex,steel,g
  const patch=put(new T.PlaneGeometry(3.2,6.4),film,30.01,7,.009,root);
  patch.rotation.x=-Math.PI/2;patch.castShadow=false;
  return (h,future,t)=>{
+   sunset.value=future?.86-.806*darkening(h.evening):1;
    patch.visible=future;damp.value=h.protected?.19:.97;
    age.value=+future;time.value=t;living.visible=!future;wild.visible=traces.visible=future;
-   fill.color.setHex(future?0xa9d2ed:0xffe6ba);fill.intensity=future?4:9;
+   fill.color.setHex(future?0xa9d2ed:0xffe6ba);fill.intensity=future?0:9;
    plate.color.setHex(future?0x948b77:0xfff7eb);
-   strip.color.setHex(future?0x272927:0xffe6ad);
+   strip.color.setHex(future?0x101212:0xffe6ad);
    granite.color.setHex(future?0x949c92:0xc2b7a3);
    slab.color.setHex(future?0x777e76:0xbdb7a7);
    glass.opacity=future?.13:.058;

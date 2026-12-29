@@ -13,7 +13,7 @@ try {
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,190))});
  await p.addInitScript(()=>{window.decoded=[];const original=AudioContext.prototype.decodeAudioData;
  AudioContext.prototype.decodeAudioData=async function(...a){const b=await original.apply(this,a);window.decoded.push(b.duration);return b}});
- await p.goto(require('url').pathToFileURL(path.resolve('first-light/index.html')).href+'?q='+(process.argv[2]||'low')+'&wheel='+(process.argv[5]||'pack'));
+ await p.goto(require('url').pathToFileURL(path.resolve('first-light/index.html')).href+'?hold&q='+(process.argv[2]||'low')+'&wheel='+(process.argv[5]||'pack'));
  const closed=process.argv[3]==='closed', orbit=process.argv[4]==='orbit', shelf=closed!==orbit, prefix=(process.argv[5]||'pack')+(orbit?'orbit':'direct')+(closed?'Dry':'Wet');
  await p.locator(orbit?'#bOrbit':'#bNew').click({timeout:80000});
  await p.evaluate(()=>{__sky.hold(true);__sky.advance(40,.05);});
@@ -109,20 +109,64 @@ try {
  });
  await run(()=>{go(9.33,4.24);touch('battery');go(11.5,4.32);go(11.5,11.3);go(10,11.3);touch('battery');touch('printer');__sky.advance(220,.05);touch('printer');go(10.73,13.43);touch('hatch');go(13,12.4);touch('message');__sky.advance(34,.05)});
  await run(()=>{touch('cubes');go(13.6,10.84);touch('drone');touch('power');touch('solar');go(11.62,11.64);go(11.62,16.08);touch('seat');__sky.advance(300,.05)});
- if(!closed)await run(()=>press(24));else  await run(()=>{__sky.advance(632,.05)});
- await run(()=>__sky.advance(194,.05));
- await run(()=>{__sky.advance(338,.05);if(!__sky.G.state.hydro)throw Error('no return')});
+ if(!closed)await run(()=>press(24));
+ await run(()=>{
+   for(let i=0;i<1300&&!__sky.eveningStatus;i++)__sky.advance(1,.05);
+   if(!__sky.eveningStatus)throw Error('no return');
+ });
  }else  await run(()=>{walk(40,17);walk(40,23);walk(44,24);use('caseSeal');walk(40,23);walk(40,17);walk(5,16);walk(5,9);walk(8.5,8);walk(8.5,3);walk(6,3);use('shelter')});
+ const touchdown=await p.evaluate(()=>__sky.eveningStatus);
+ assert.ok(touchdown.sky>3.79&&touchdown.elapsed<2&&!touchdown.desk&&!touchdown.torch, JSON.stringify(touchdown));
+ await p.evaluate(()=>{
+   const b=__sky;
+   window.keyTap=code=>{
+     dispatchEvent(new KeyboardEvent('keydown',{code}));b.advance(1,.035);
+     dispatchEvent(new KeyboardEvent('keyup',{code}));b.advance(20,.035);
+   };
+   keyTap('KeyF');
+ });
+ assert.ok((await p.evaluate(()=>__sky.eveningStatus)).beam>1);
+ const paused=await p.evaluate(()=>{
+    const b=__sky;keyTap('KeyF');b.ui.wrist(true);
+    const prev=b.eveningStatus.elapsed;b.advance(100,.05);b.ui.wrist(false);
+    return [prev,b.eveningStatus.elapsed,b.eveningStatus.torch];
+ });
+ assert.equal(paused[0],paused[1]);assert.equal(paused[2],false);
+ if(orbit&&closed){
+   // Fast-forward the test clock only. The game has no skip-night action.
+   await p.evaluate(()=>{__sky.G.state.hydro.evening.elapsed=7200/6;__sky.advance(4,.05);keyTap('KeyF')});
+   assert.ok((await p.evaluate(()=>__sky.eveningStatus)).sky<0);
+ }
+ if(!orbit&&!closed){
+   await p.evaluate(()=>keyTap('KeyP'));
+   const menuClock=await p.evaluate(()=>__sky.eveningStatus.elapsed);
+   await p.evaluate(()=>__sky.advance(140,.05));
+   assert.equal(await p.evaluate(()=>__sky.eveningStatus.elapsed),menuClock);
+   await p.locator('#pRes').click();
+   await p.evaluate(()=>document.getElementById('touchTorch').click());
+   assert.equal(await p.evaluate(()=>__sky.eveningStatus.torch),true);
+   await p.evaluate(()=>{
+      Object.defineProperty(navigator,'getGamepads',{configurable:true,
+       value:()=>[{connected:true,axes:[0,0,0,0],buttons:Array.from({length:16},(_,i)=>({pressed:i===3}))}]});
+      __sky.advance(3,.035);delete navigator.getGamepads;
+      __sky.advance(18,.035);
+   });
+   assert.equal(await p.evaluate(()=>__sky.eveningStatus.torch),false);
+ }
+ console.log('ARRIVAL PASS',touchdown);
  await run(()=>{use('kit');walk(-36,62);walk(-27,64);walk(-16,48);walk(-40,42);walk(-42,15);walk(-35,-5);walk(-15,-10);walk(3,-9);walk(21,-4);walk(21,1);walk(25,2);walk(26,10.6);walk(31.3,10.85);use('crystal');use('recover')});
  if(shelf)await run(()=>{walk(35,10.8);walk(34.85,4);walk(36,2.5);use('shelf');walk(34.85,4);walk(34.85,11)});
  await run(()=>{walk(28,11);walk(28,16);walk(47,16);walk(47,7);walk(52.55,7)});
+ if(orbit&&closed)await p.evaluate(()=>keyTap('KeyF'));
  await promptTest();await run(()=>{use('wheel')});
  const checkSave=async()=>{
  const before=await p.evaluate(()=>__sky.G.state.hydro);
+ const sky=await p.evaluate(()=>__sky.eveningStatus.sky);
  await p.reload();await p.locator('#bCont').click({timeout:80000});
+ assert.deepEqual(await p.evaluate(()=>__sky.G.state.hydro),before);
+ assert.equal(await p.evaluate(()=>__sky.eveningStatus.sky),sky);
  await p.evaluate(()=>{__sky.hold(true);__sky.advance(44,.05)});
  await controls();
- assert.deepEqual(await p.evaluate(()=>__sky.G.state.hydro),before);
  console.log('CONTINUE PASS',before.step);
  };
  await checkSave();
@@ -134,6 +178,7 @@ try {
  });
  const initial=await sample();console.log('INSPECT',initial);assert.equal(initial.pack,process.argv[5]!=='procedural');assert.equal((await sample()).blade,false);assert.equal((await sample()).socket,true);assert.equal((await sample()).spare,closed);assert.equal((await sample()).w,0);
  assert.equal(initial.printout,false);
+ assert.equal((await p.evaluate(()=>__sky.eveningStatus)).torch,false);
  await wheelPhoto('Before');
  await photo('Hydro2280',hydroPose);
  await photo('Atrium2280',atriumPose);
@@ -154,14 +199,38 @@ try {
  await checkSave();assert.deepEqual(await sample(),fitted);
  await wheelPhoto('After');console.log('FIT',await sample());assert.equal((await sample()).angle,initial.angle);assert.equal((await sample()).blade,true);assert.equal((await sample()).spare,false);assert.equal((await sample()).w,0);
  await run(()=>{walk(52,12);walk(66.6,12);use('gate')}); const mid=await sample(); assert.ok(mid.w>0&&mid.w<5);await p.evaluate(()=>__sky.advance(44,.05));assert.equal((await sample()).w,5);
+ await checkSave();
+ assert.equal((await sample()).w,5);
+ assert.equal(await p.evaluate(()=>__sky.G.state.atriumLit),false);
  await photo('HydroRestored',hydroPose);
- await run(()=>{walk(47,12);walk(47,16);walk(28,16);walk(28,9.5);use('lamp');__sky.advance(160,.05)});
+ await photo('Generating',atriumPose);
+ await run(()=>{walk(47,12);walk(47,16);walk(28,16);walk(28,9.5)});
+ const skyBefore=await p.evaluate(()=>__sky.eveningStatus);
+ await run(()=>{use('lamp');__sky.advance(160,.05)});
+ const lit=await p.evaluate(()=>__sky.eveningStatus);
+ assert.ok(lit.desk&&!lit.torch&&Math.abs(lit.sky-skyBefore.sky)<.2);
+ console.log('DESK PASS',lit.elapsed,lit.sky);
+ await checkSave();
+ assert.equal(await p.evaluate(()=>__sky.G.state.atriumLit),true);
  await photo('AtriumLit',atriumPose);
  await run(()=>{walk(28,16);walk(40,17);walk(40,23);walk(44,24);use('caseSeal')});
  await run(()=>{walk(40,23);walk(40,17);walk(12,17);walk(12,25);use('reader')});
  await run(()=>{walk(12,17);walk(28,17);walk(28,26);use('cabinet');__sky.advance(40,.05)});
  const final=await p.evaluate(()=>({h:__sky.G.state.hydro,lit:__sky.G.state.atriumLit}));
  assert.equal(final.h.memory,3);assert.equal(final.lit,true);assert.equal(final.h.protected,closed);assert.equal(final.h.sealed,!orbit);assert.equal(final.h.viaShip,orbit);assert.equal(final.h.mug,shelf?'shelf':'table');
+ if(orbit&&closed){
+   await run(()=>{
+     walk(28,17);walk(28,10);walk(25,2);walk(21,1);walk(21,-4);walk(3,-9);walk(-15,-10);
+     walk(-35,-5);walk(-42,15);walk(-40,42);walk(-16,48);walk(-27,64);walk(-36,62);
+   });
+   const before=await p.evaluate(()=>__sky.eveningStatus);
+   assert.ok(before.sky<0);
+   await run(()=>{walk(-35,60);walk(-34,60);use('kit')});
+   const after=await p.evaluate(()=>__sky.eveningStatus);
+   assert.ok(after.fieldWh===150&&after.stationWh<before.stationWh&&after.stationWh>=50);
+   assert.equal(after.desk,true);
+   console.log('RETURN PASS',after.fieldWh,after.stationWh);
+ }
  assert.deepEqual(errors,[]);
  console.log('COMPLETE',final);
 }finally{await browser.close()}

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {darkening} from './evening.js';
 import {image} from './textures.js';
 
 // The exterior watercourse is independent of the diversion. This stretch is
@@ -10,21 +11,21 @@ export function creek({root,put,box,rod,objects,future,steel,glass,rock,rand,tex
  const bark=tex('bark',0xecc693,.09,.93);
  const needles=new T.MeshStandardMaterial({map:image('leaf_c',true),alphaTest:.47,side:T.DoubleSide,roughness:.82,color:0xdfdbb1});
  const cover=needles.clone();cover.color.setHex(0xa6c598);
- const light={value:0},t={value:0};
+ const light={value:0},daylight={value:1},t={value:0};
  // Dappled sky bounce under the trees. The creek sits behind the granite screen.
  for(const m of [damp,bank,bark,needles,cover,water]){
    m.customProgramCacheKey=()=>m===water?'creek-water-v1':'creek-daylight-v1';
    m.onBeforeCompile=shader=>{
-     shader.uniforms.season=light;shader.uniforms.grainMap={value:S.noise};shader.uniforms.flowT=t;
+     shader.uniforms.daylight=daylight;shader.uniforms.season=light;shader.uniforms.grainMap={value:S.noise};shader.uniforms.flowT=t;
      shader.vertexShader='varying vec3 landscape;\n'+shader.vertexShader.replace('#include <project_vertex>',`
        #include <project_vertex>
        landscape=(modelMatrix*vec4(transformed,1.)).xyz;
      `);
-     shader.fragmentShader='varying vec3 landscape; uniform sampler2D grainMap;uniform float season,flowT;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+     shader.fragmentShader='varying vec3 landscape; uniform sampler2D grainMap;uniform float season,flowT,daylight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
        vec2 beamUV=landscape.xz*.08+vec2(.073,.021)*landscape.y;
        float spots=texture2D(grainMap,beamUV).r*.68+texture2D(grainMap,beamUV*1.76).g*.32;
        float morning=smoothstep(.35,.64,spots);
-       vec3 sky=mix(vec3(1.,.79,.52),vec3(.35,.61,.8),season);
+       vec3 sky=daylight*mix(vec3(1.,.79,.52),vec3(.35,.61,.8),season);
        outgoingLight+=diffuseColor.rgb*sky*(.55+morning*2.7)*(.68+smoothstep(.0,4.,landscape.y));
        ${m===water?`
        vec2 uv=landscape.xz*vec2(.121,.168)-vec2(.079,.016)*flowT;
@@ -120,5 +121,5 @@ export function creek({root,put,box,rod,objects,future,steel,glass,rock,rand,tex
      g.rotation.y=rand()*6;g.scale.set(k%4?1.1:.4,.021,.24+rand()*.45);
    }
  }
- return {sediment,update(s,time){light.value=s.era===2280?1:0;t.value=time;sediment.visible=s.era===2280&&!s.hydro.protected}};
+ return {sediment,update(s,time){daylight.value=s.era===2280?.84-.81*darkening(s.hydro.evening):1;light.value=s.era===2280?1:0;t.value=time;sediment.visible=s.era===2280&&!s.hydro.protected}};
 }

@@ -21,7 +21,14 @@ export function makeUI(opts, audio) {
   // v1.2 'normal view stays clean': the goal says itself once, then gets out of the way
   U.wake = (k, t = 6) => { U[k] = Math.max(U[k], t); };
   U.objective = (text, list) => { if (text && $('obj').textContent !== text) U.wake('objT', 8); set('obj', text || ''); const h = list.map(([t, d]) => `<li class="${d ? 'done' : ''}">${d ? '✓' : '·'} ${t}</li>`).join(''); if ($('list').innerHTML !== h) { $('list').innerHTML = h; if (h) U.wake('objT', 5); } };
-  U.meter = (s, show) => { $('bat').hidden = !show; if (!show) return; const c = s.battery.charge, k = Math.floor(c) + s.battery.at; if (k !== U.bk) { U.bk = k; U.wake('batT', 5); } $('bfill').style.width = c + '%'; set('bnum', `${Math.floor(c)}`); set('bwhere', { pack: 'BATTERY', solar: 'BATTERY · CHARGING', printer: 'BATTERY · IN PRINTER', core: 'BATTERY · AT CORE', atrium: 'BATTERY' }[s.battery.at]); };
+  U.meter = (s, show) => { $('bat').hidden = !show; if (!show) return; const e=s.hydro?.evening;
+    if(e){
+      const label=e.torch?'TORCH ON':'TORCH OFF';
+      if(U.lastTorch!==label){U.lastTorch=label;U.wake('batT',5)}
+      $('bfill').style.width=e.fieldWh/2+'%';
+      set('bnum',Math.round(e.fieldWh)+' Wh');set('bwhere',label);return;
+    }
+    const c = s.battery.charge, k = Math.floor(c) + s.battery.at; if (k !== U.bk) { U.bk = k; U.wake('batT', 5); } $('bfill').style.width = c + '%'; set('bnum', `${Math.floor(c)}`); set('bwhere', { pack: 'BATTERY', solar: 'BATTERY · CHARGING', printer: 'BATTERY · IN PRINTER', core: 'BATTERY · AT CORE', atrium: 'BATTERY' }[s.battery.at]); };
   U.prep = (s, show) => { $('prep').hidden = !show; if (show) { if (s.prep !== U.pk) { U.pk = s.prep; U.wake('prepT', 6); } set('prepn', `PREPARATION ${s.prep}/3`); } };
   U.fade = (v, t = 0.8) => { const e = $('fade'); e.style.transition = `opacity ${t}s`; e.style.opacity = v; };
   U.card = (a, b) => { set('carda', a); set('cardb', b || ''); $('card').classList.toggle('on', !!a); };

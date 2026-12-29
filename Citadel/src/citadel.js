@@ -39,13 +39,17 @@ export function makeCitadel(S,root,shared){
     const o=put(new T.CylinderGeometry(r,r,D.length(),n),m,C.x,-C.z,C.y,parent);
     o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),D.normalize());return o;
   };
+  const signs=[];
   function sign(u,v,z,w,top,bottom,angle=0,parent=objects){
     const c=document.createElement('canvas');c.width=1024;c.height=340;
     const g=c.getContext('2d');g.fillStyle='#192322';g.fillRect(0,0,1024,340);
     g.fillStyle='#f3c58a';g.fillRect(58,48,54,9);g.font='600 43px Segoe UI';g.fillText(top,145,72,820);
     g.fillStyle='#f7f2e7';g.font='600 102px Segoe UI';g.fillText(bottom,54,235,910);
     const t=new T.CanvasTexture(c);t.wrapS=T.RepeatWrapping;t.repeat.x=-1;t.offset.x=1;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
-    put(new T.PlaneGeometry(w,w*.332),new T.MeshBasicMaterial({map:t}),u,v,z,parent).rotation.y=angle;
+    const lit=new T.MeshBasicMaterial({map:t});
+    const passive=new T.MeshStandardMaterial({map:t,roughness:.72});
+    signs.push({lit,passive});
+    put(new T.PlaneGeometry(w,w*.332),lit,u,v,z,parent).rotation.y=angle;
   }
   // Contact patches keep freestanding objects grounded under the diffuse skylight.
   const pen=document.createElement('canvas');pen.width=pen.height=96;
@@ -316,6 +320,14 @@ export function makeCitadel(S,root,shared){
   box(-36,59,9.33,10,10,.34,slab);solid(-41,54,-31,64,9.1,9.5);
   // Hide the parked shell while the incoming craft is being flown.
   const shell=new T.Group();root.add(shell);
+  const hatch=new T.PointLight(0xffcc88,0,9,1.65);
+  hatch.position.set(-36.48,11.31,-57.12);root.add(hatch);
+  const hatchStrip=box(-37,57.328,12.05,1.35,.055,.07,warm,shell);
+  hatchStrip.castShadow=false;
+  const panelHinge=new T.Group();
+  panelHinge.position.set(21.54,1.84,-.25);future.add(panelHinge);
+  box(0,0,-.34,.66,.05,.68,steel,panelHinge);
+  for(let i=0;i<4;i++)box(0,.034,-.2-i*.105,.52,.028,.022,brass,panelHinge);
   const shellStart=objects.children.length;
   const hull=put(new T.SphereGeometry(2.4,32,20),ivory,-37,60,11.4);
   hull.scale.set(1.18,1,.97);
@@ -401,7 +413,7 @@ export function makeCitadel(S,root,shared){
     for(let i=0;i<lamps.length;i++){
       const l=lamps[i],f=fixtures[i],east=f.id===9;
       l.position.copy(f.p);l.color.setHex(east&&old?0xa9d0df:0xffdb9c);
-      const power=east?(old?16:30):f.id===2?(old?4.7:36):(old?.35:34);
+      const power=old?0:east?30:f.id===2?36:34;
       const fade=1-T.MathUtils.smoothstep(f.d,9,14);
       l.intensity=power*fade*T.MathUtils.smoothstep(fixtures[3].d-f.d,0,1.5);
     }
@@ -531,7 +543,7 @@ export function makeCitadel(S,root,shared){
   }
   sign(12,26.485,.59,1.41,'AI HERITAGE    /    01','LOG READER',0,wing);
   const seal=box(44,25.486,1.02,.37,.075,.13,brass,root,.023);
-  const star=put(new T.OctahedronGeometry(.044),warm,44,25.43,1.02,root);
+  const star=put(new T.OctahedronGeometry(.044),brass,44,25.43,1.02,root);
   for(const x of [44,48,52,56]){
     display(x,26,2.72);
     for(let j=0;j<5;j++){
@@ -582,19 +594,20 @@ export function makeCitadel(S,root,shared){
     const h=s.hydro,u=30.5-p.y,v=14-p.x;
     wing.visible=v>8;
     seal.rotation.z=h.sealed?0:.41;star.visible=h.sealed;
-    replay.visible=h.memory===3||s.era===2060;
+    replay.visible=s.era===2060;
     dots.forEach((m,i)=>{
       const k=Math.min(1,Math.max(0,((t%4)-.4*i)/2.86));
       m.position.x=27.69+.62*k;m.position.y=1.396+i*.047+.26*Math.sin(Math.PI*k);
     });
     visitorLight.position.set(u,2.26,-v);
-    visitorLight.intensity=Math.min(1,Math.max(0,(v-19)/3))*(s.era===2060?13:3.6);
+    visitorLight.intensity=Math.min(1,Math.max(0,(v-19)/3))*(s.era===2060?13:0);
   }
   const creekStart=objects.children.length;
   const streamBank=creek({root,put,box,rod,objects,future,steel,glass,rock,rand,tex,S});
   for(const mesh of objects.children.slice(creekStart))if(mesh.position.z<-.5)upstream.add(mesh);
   const atriumTick=atrium({root,objects,intact,future,box,cylinder,rod,put,contact,rand,steel,brass,black,oak,wood,slab,ivory,warm,glass,leaves,cloth,tex});
   patina(S,floorWet,{tile,slab,oak,wood,brass,steel,glass,rock,cloth});
+  let lastEra;
   const collision=new Solids(hits);
   const floor=collision.floor.bind(collision);
   collision.floor=(x,y,z,step,r)=>{
@@ -608,10 +621,17 @@ export function makeCitadel(S,root,shared){
     tick(s,t,GP){
       exhibitTick(s,t,GP);const old=s.era===2280;
       streamBank.update(s,t);atriumTick(old);future.visible=old;intact.visible=!old;stains.visible=old&&!s.hydro.protected;
+      if(s.era!==lastEra){
+        const swap=new Map(signs.map(({lit,passive})=>old?[lit,passive]:[passive,lit]));
+        root.traverse(o=>{if(o.isMesh&&swap.has(o.material))o.material=swap.get(o.material)});
+        lastEra=s.era;
+      }
+      hatch.intensity=old&&shell.visible?24:0;
+      panelHinge.rotation.x=.025+.18*Math.abs(Math.sin(t*Math.PI/3.1));
       lightRooms(GP,old);rooms(GP);
       floorWet.value=old?1:0;tile.roughness=old?.215:.56;tile.color.set(old?0x899490:0xbcb2a2);
       oak.color.set(old?0x8c806b:0xe8bd8c);slab.color.set(old?0x908d80:0xc6bdae);
-      lamp.intensity=s.atriumLit?6.2:0;bulb.emissive.set(s.atriumLit?0xffba57:0);bulb.emissiveIntensity=s.atriumLit?3:0;
+      lamp.name='local-first-light';lamp.intensity=s.atriumLit?6.2:0;bulb.emissive.set(s.atriumLit?0xffba57:0);bulb.emissiveIntensity=s.atriumLit?3:0;
     }
   };
 }

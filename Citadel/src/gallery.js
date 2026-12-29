@@ -115,6 +115,7 @@ export function gallery({S,scene,root,rotor,box,put,ring,mat,led,dark,copper,oak
     prop(x,6.54,2.87,.072,.51,.015,gold);
     for(const y of [6.36,6.53,6.71])tube([x-.043,y,2.806],[x+.043,y,2.806],.018,gold,fixed,6);
   }
+  const labels=[];let lastEra;
   function sign(x,y,z,w,h,top,bottom,angle=-Math.PI/2){
     const c=document.createElement('canvas');c.width=768;c.height=288;
     const g=c.getContext('2d'); g.fillStyle='#242624';g.fillRect(0,0,768,288);
@@ -122,7 +123,9 @@ export function gallery({S,scene,root,rotor,box,put,ring,mat,led,dark,copper,oak
     g.fillStyle='#dda960';g.font='600 40px Segoe UI';g.fillText(top,46,87,680);
     g.fillStyle='#f8eed8';g.font='600 76px Segoe UI';g.fillText(bottom,43,209,680);
     const t=new T.CanvasTexture(c);t.wrapS=T.RepeatWrapping;t.repeat.x=-1;t.offset.x=1;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
-    put(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t}),x,y,z,structure).rotation.y=angle;
+    const lit=new T.MeshBasicMaterial({map:t});
+    labels.push({lit,passive:new T.MeshStandardMaterial({map:t,roughness:.74})});
+    put(new T.PlaneGeometry(w,h),lit,x,y,z,structure).rotation.y=angle;
   }
   sign(31.55,9.94,2.49,.87,.342,'HOPE    /    L1','MICRO HYDRO');
 
@@ -194,14 +197,19 @@ export function gallery({S,scene,root,rotor,box,put,ring,mat,led,dark,copper,oak
     if(last!==h){level=target;last=h}
     level+=Math.sign(target-level)*Math.min(Math.abs(target-level),dt*1.6);
     basin.position.y=.185+level*.096;stream.visible=false;
+    if(lastEra!==future){
+      const swap=new Map(labels.map(({lit,passive})=>future?[lit,passive]:[passive,lit]));
+      structure.traverse(o=>{if(o.isMesh&&swap.has(o.material))o.material=swap.get(o.material)});
+      lastEra=future;
+    }
     environment(h,future,t);
     const verified=machineTick(h,future,dt);
     dust.value=future?(h.protected?.65:1):0;
     vitrine.opacity=future?.126:.072;
     pipe.color.setHex(future?0x695b46:0xa38866);
     copper.color.set(future?0x776144:0xb47744);
-    light.intensity=future?6:19;
-    lightWell.intensity=future?2:15;
+    light.intensity=future?0:19;
+    lightWell.intensity=future?0:15;
     tile.roughness=future&&!h.protected?.14:.43;
     tile.color.set(future?0x686b66:0xc3bcb0);
     oak.color.set(future?0x655441:0xb7895e);

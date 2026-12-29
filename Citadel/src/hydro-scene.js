@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {torchHint} from './evening.js';
 import { sites, objective, perform } from './hydro.js';
 import { plan,local,navTarget,zoneFor,drawPlan } from './atlas.js';
 import { makeCitadel } from './citadel.js';
@@ -58,7 +59,7 @@ export function makeHydro(G, scene, begin, S, shared) {
   campus.sign(31.3,9.54,.81,.45,'COMMS   /   01','RADIO',Math.PI);
   for(let i=0;i<6;i++) box(31.11+i*.039,9.132,1.23,.014,.015,.17,copper);
   const signal=box(31.45,9.13,1.25,.12,.02,.055,amber);
-  const crystal=put(new T.OctahedronGeometry(.15),ice,31.3,9.3,1.51);
+  const crystal=put(new T.OctahedronGeometry(.15),mat(0xc5caad,.42,.19),31.3,9.3,1.51);
   const cup=new T.Group(); root.add(cup);
   const glaze=mat(0xf1dfc2,.09,.26);
   put(new T.CylinderGeometry(.098,.079,.18,28,1,true),glaze,0,0,.09,cup);
@@ -126,10 +127,23 @@ export function makeHydro(G, scene, begin, S, shared) {
   const halo=ring(0,0,0,.16,.009,amber);
   campus.finish();
   const current=()=>G.state.hydro;
+  let nextKnock=0;
+  function groundSound(h){
+    const dPod=Math.hypot(player.x+45,player.y-66.5);
+    const dWater=Math.hypot(player.x-7,player.y+24.5);
+    const dPanel=Math.hypot(player.x-14,player.y-9.5);
+    audio.bed('podFan',.52*Math.max(0,1-dPod/9),.48);
+    audio.bed('raceWater',(.08+(h.closed?.09:.44))*Math.max(0,1-dWater/22),.6);
+    for(const id of ['hvac','machine','storm','carrier','buzz','print','rotor','descent'])audio.bed(id,0,.4);
+    if(dPanel<6&&h.evening.elapsed>=nextKnock){
+      audio.play('panelKnock');nextKnock=h.evening.elapsed+3.1;
+    }else if(dPanel>=6)nextKnock=0;
+  }
   function location(id){
     const h=current();
     if((id==='table'||id==='shelf') && h.step==='shelter') return h.carrying||id===h.mug;
     if(id==='gate' && h.step==='shelter')return true;
+    if(id==='kit'&&h.evening&&h.step!=='kit')return h.evening.fieldWh<149.99;
     if(id===h.mug&&G.state.era===2280&&!h.found)return true;
     if(id==='caseSeal'&&h.step==='shelter')return !h.sealed;
     const goal=objective(h);return goal[0]===id&&!!goal[2];
@@ -137,6 +151,7 @@ export function makeHydro(G, scene, begin, S, shared) {
   const names={guide:'Meet the reception guide',scan:'Scan module',lift:'Lift module',fit:'Seat module',call:'Answer the call',shelter:'Enter shelter',kit:'Take field scanner',crystal:'Scan silica crystal',recover:'Read the old plan',inspect:'Inspect wheel',isolate:'Shut diversion',drain:'Clear grate',print:'Fabricate blade',fitBlade:'Fit paddle',spare:'Fit service spare',flow:'Open diversion',lamp:'Connect local light'};
   function label(id){
     const h=current();
+    if(id==='kit'&&h.step!=='kit')return 'Top up from capsule reserve';
     if(id==='shelf'||id==='table')return G.state.era===2280?'Inspect the cup':h.carrying?'Leave on '+id:'Pick up cup';
     if(id==='gate'&&h.step==='shelter')return h.closed?'Open diversion':'Close diversion';
     if(id==='caseSeal'&&h.step==='shelter')return 'Seal case 03';
@@ -144,6 +159,13 @@ export function makeHydro(G, scene, begin, S, shared) {
   }
   function use(id){
     const s=G.state,h=current(),old=h.step;
+    if(h.evening&&id==='kit'&&old!=='kit'){
+      const e=h.evening;
+      const charge=Math.min(150-e.fieldWh,Math.max(0,e.stationWh-50));
+      e.fieldWh+=charge;e.stationWh-=charge;G.save();
+      ui.say('CAPSULE',charge?'Field battery topped up. Reserve isolated.':'Reserve protected. Use the wrist map for the road.');
+      return;
+    }
     if(s.era===2280&&id===h.mug){
       h.found=true;
       ui.say('FIELD LOG',id==='table'?'A ring of dust. A clean circle where the cup stood.':'Salt in the handle. Someone left it facing the sea.');
@@ -163,15 +185,15 @@ export function makeHydro(G, scene, begin, S, shared) {
         return;
       }
       s.ship.done=true;s.isolated=true;s.arrived=true;s.known=['atrium','terrace'];
-      begin(s,LAND_AT);G.mood(null,'dawn2280',.5);ui.fade(1,0);requestAnimationFrame(()=>ui.fade(0,3));
-      ui.say('2280','Two hundred and twenty years later. The capsule is quiet.');
+      begin(s,LAND_AT);ui.fade(1,0);requestAnimationFrame(()=>ui.fade(0,3));
+      ui.say('2280','Two hundred and twenty years later. Only the capsule has power.  '+torchHint(G.device()));
     }else{
       ui.say(old==='call'?'RADIO':s.era===2060?'GUIDE':'FIELD LOG',old==='flow'?'Flow restored. Checking the generator…':line);
       if(old==='done'&&id==='cabinet')audio.music?.cue('reunion');
       if(old==='fit')G.mood(null,'dusk',6);
       if(old==='call'){G.mood(null,'storm',10);audio.music?.cue('signal')}
       if(id==='table'||id==='shelf')audio.music?.cue('photo');
-      if(old==='lamp'){s.atriumLit=true;G.mood(null,'eve2280',8);audio.play('wristUp')}
+      if(old==='lamp'){s.atriumLit=true;audio.play('wristUp')}
     }
     G.save();G.wayT=9;
   }
@@ -190,7 +212,9 @@ export function makeHydro(G, scene, begin, S, shared) {
     const u=30.5-player.y,v=14-player.x;
     plant.visible=!(u>1&&u<42.6&&v>.15&&v<13.75&&player.z<4.2);
     if(!G.state.known.includes('hydro')&&zoneFor(player)==='hydro')G.state.known.push('hydro');
-    ui.objective(text,[]);
+    if(h.evening)groundSound(h);
+    ui.objective(h.evening&&h.step==='kit'?text+'  ·  '+torchHint(G.device()):text,[]);
+    ice.color.setHex(future?0x242b2c:0x88ecff);
     const point=sites[id];
     marker.position.set(point[0],point[2]+.58+Math.sin(time*2)*.045,-point[1]);
     marker.rotation.y=time;halo.position.copy(marker.position);halo.lookAt(G.camera.position);
@@ -198,7 +222,7 @@ export function makeHydro(G, scene, begin, S, shared) {
     cup.visible=!h.carrying;
     const [mx,my,mz]=sites[h.mug];cup.position.set(mx,mz-.083,-my);
     glaze.color.set(future?(h.mug==='shelf'?0x777362:0xbdb6a0):0xffe6c1);
-    module.visible=stripe.visible=h.step!=='fit';
+    module.visible=h.step!=='fit';stripe.visible=!future&&module.visible;
     module.position.x=stripe.position.x=['guide','scan','lift'].includes(h.step)?10:13;
     crystal.visible=h.step==='crystal'||h.step==='recover';
     crystal.rotation.y=time;

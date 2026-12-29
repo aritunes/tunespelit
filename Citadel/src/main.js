@@ -1,4 +1,5 @@
 import {makeAtmosphere} from './atmosphere.js';
+import {arrive,advanceEvening,darkening,torchHint} from './evening.js';
 import { makeHydro } from './hydro-scene.js';
 import { freshHydro, beats, sites } from './hydro.js';
 import * as THREE from 'three';
@@ -31,7 +32,7 @@ import { TITLE, SAVE_KEY, OPT_KEY } from './names.js';
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode: play on without saves */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* same */ } } };
 const calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const opts = { fov: 70, sens: 1, volume: 0.8, music: 0.55, quality: quality(), bob: !calmOS, calm: calmOS, invert: false, rumble: true, tips: true, learned: [], hud: false, text: 1, ...JSON.parse(store.get(OPT_KEY) || '{}') }; opts.quality = quality();
+const opts = { eveningBrightness:1, fov: 70, sens: 1, volume: 0.8, music: 0.55, quality: quality(), bob: !calmOS, calm: calmOS, invert: false, rumble: true, tips: true, learned: [], hud: false, text: 1, ...JSON.parse(store.get(OPT_KEY) || '{}') }; opts.quality = quality();
 document.querySelector('#title h1').textContent = TITLE;
 
 const canvas = $('view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -83,6 +84,38 @@ function lightSheets() {
 
 // ---------------------------------------------------------------- mood
 const mood = cloneMood(MOODS.arrive); let moodA = null, moodB = MOODS.arrive, moodT = 1, moodD = 1, envT = 0, shadowDirty = true, picA = 'arrive', picB = 'arrive';
+// Reconstruct from the surface save on landing or Continue. No interaction
+// selects a different time of day. Limit shadow and environment rebuilds.
+const night=cloneMood(MOODS.eve2280);
+for(const [k,c] of Object.entries({zen:0x0d152f,mid:0x202c48,hor:0x455475,
+  lit:0x465575,dark:0x131f35,sunC:0x16213b,sky:0x879fc1,gnd:0x383e55,key:0x7787bb,haze:0x2d3e53}))night[k].setHex(c);
+Object.assign(night,{elev:-9,keyI:0,hemiI:.46,stars:1,exp:1.04});
+let skySecond=-1,eveningSave=0;
+function eveningSky(e,force=false){
+  const sec=Math.floor(e.elapsed);
+  if(!force&&skySecond===sec)return;
+  skySecond=sec;
+  const k=darkening({elapsed:sec});
+  picA=picB='eve2280';moodT=1;G.moodName='eve2280';
+  lerpMood(mood,MOODS.eve2280,night,k);
+  mood.elev=3.8-12.8*k;
+  mood.keyI=2.9*Math.max(0,1-k*2.9);
+  applyMood();
+  sky.u.uPG.value*=1-.965*k;
+  sky.u.uRuin.value=1;sky.u.uFire.value=0;
+  sky.u.uPow.value.fill(0);
+  if(!force&&sec%30===0)G.envDirty=true;
+}
+function toggleTorch(){
+  const e=G.state.hydro?.evening;
+  if(e){
+    if(!e.fieldWh){ui.toast('Field battery empty. Return to the capsule.');return}
+    e.torch=!e.torch;lampWant=e.torch;G.save();
+    ui.toast(e.torch?'Torch on':'Torch off');
+  }else lampWant=!(lampK>.5);
+  audio.play('tick');
+}
+$('touchTorch').onclick=()=>{if(playing&&G.state.hydro?.evening)toggleTorch()};
 function setMood(to, secs = 0, from) { picA = from || (moodT > 0.5 ? picB : picA); picB = to; if (from) lerpMood(mood, MOODS[from], MOODS[from], 0); moodA = cloneMood(mood); moodB = MOODS[to]; moodT = 0; moodD = secs; G.moodName = to; if (!secs) { lerpMood(mood, moodB, moodB, 0); moodT = 1; moodA = null; } applyMood(); }
 const keyDir = new THREE.Vector3(), shafts = []; W.groups.L1.traverse(q => { if (q.userData.shaft) shafts.push(q); });
 function applyMood() { sky.apply(mood); sky.show(picA, picB, moodT * moodT * (3 - 2 * moodT)); if(G.state.hydro){ sky.u.uPG.value*=.63;sky.u.sunC.value.copy(mood.sunC).multiplyScalar(.62) } const e = Math.max(mood.elev, 6) + mood.aur * 34; const a = e * Math.PI / 180, az = Math.atan2(-sky.sunDir.z, sky.sunDir.x) + mood.aur * 0.5; keyDir.set(Math.cos(a) * Math.cos(az), Math.sin(a), -Math.cos(a) * Math.sin(az)); if (G.moodName === 'orbit') keyDir.set(SH.SUN[0], SH.SUN[2], -SH.SUN[1]); sun.position.copy(sun.target.position).addScaledVector(keyDir, 80); sun.color.copy(mood.key); hemi.color.copy(mood.sky); hemi.groundColor.copy(mood.gnd); shadowDirty = true; for (const q of shafts) q.rotation.z = Math.PI / 2 - Math.max(0.35, a); W.shaftMat.color.copy(mood.key); W.shaftMat.opacity = 0.075 * Math.min(1, mood.elev / 8); }
@@ -141,7 +174,7 @@ const G = { W, ui, audio, player, solids, sky, camera, opts, state: R.newState()
       G.podParent=W.groups.pod.parent;scene.add(W.groups.pod);
       W.root.visible=false;hydro.approach(true);
     }
-    setMood('dawn2280'); bakeEnv(); zone = 'coast'; cull(1); ambience(1); }, landing(skip) { ui.fade(1, 0.8); cut = { t: 16.2, n: 7, land: true, soft: !skip }; input.active = false; }, input, device: () => input.device, falling: () => falling > 0, recover(t) { if (!falling) { falling = 0.001; back = t; ui.fade(1, 0.35); } } };
+    setMood(G.state.returnRoute?'eve2280':'dawn2280'); bakeEnv(); zone = 'coast'; cull(1); ambience(1); }, landing(skip) { ui.fade(1, 0.8); cut = { t: 16.2, n: 7, land: true, soft: !skip }; input.active = false; }, input, device: () => input.device, falling: () => falling > 0, recover(t) { if (!falling) { falling = 0.001; back = t; ui.fade(1, 0.35); } } };
 const feel = G.feel = makeFeel({ opts, input, audio, player, camera, scene });
 let stepCursor=0, stormRun=null, fan=true, storedWater=0, wheel=0, wheelAt=-1;
 function updateFloor(dt) {
@@ -162,12 +195,20 @@ feel.splash=(t,strength,side)=>{
   const p=shared.uWake.value[stepCursor++%5];
   p.set(player.x-.115*side*Math.sin(player.yaw), -player.y-.115*side*Math.cos(player.yaw), t, .6+.55*strength);
 };
+addEventListener('pagehide',()=>{
+  if(playing&&!cut&&G.state.hydro?.evening)G.save();
+});
 const story = makeStory(G); G.story=story; W.G = G; const hydro = makeHydro(G, scene, begin, S, shared);
 const coach = makeCoach({ opts, save: () => saveOpts(), ui, input });
 const act = i => { coach.C.used++; if (holdOf(i)) coach.C.heldDone = true; $('toast').classList.remove('on'); i.act(); const d = $('dot'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); focus = null; };
 
 const SHIP_AT = () => { const p = SH.P(...SH.STAND, 0); return { x: p[0], y: p[1], z: p[2], yaw: Math.PI / 2 }; };
 function begin(state, at) {
+  const evening=arrive(state);eveningSave=0;
+  if(evening){lampK=evening.torch?1:0;handK=lampK}
+  $('touchTorch').hidden=!evening;
+  if(!evening)audio.bed('podFan',0,.1);
+  audio.bed('raceWater',0,.1);
   if(G.podParent){G.podParent.add(W.groups.pod);G.podParent=null}
   hydro.approach(false);hydro.root.visible=!!state.hydro; W.root.visible=!state.hydro;player.S=state.hydro?hydro.collision:solids;
   sky.far.rotation.y=0;
@@ -175,8 +216,8 @@ function begin(state, at) {
   if(state!==stormRun)fan=true;
   for(const w of shared.uTracks.value)w.set(0,0,-10,0);
   wheelAt=-1; storedWater=0;
-  for(const w of shared.uWake.value) w.set(0,0,-10,0); G.state = state; W.person(null); W.setEra(state.era, state.branch, state); feel.settle(); G.wayT = 0; ui.way(null); story.enter(state); if(state.hydro){G.wayT=0;coach.hide()} setMood(state.era === 2060 ? (state.kit === 'staged' ? 'dusk' : 'arrive') : state.firstLight ? 'eve2280' : state.arrived ? 'day2280' : state.ship.done ? 'dawn2280' : 'orbit'); if(state.hydro?.step==='shelter')setMood('storm'); if(state.hydro?.step==='done')setMood('eve2280'); bakeEnv(); let c = at || state.checkpoint || { x: 8, y: 7, z: 0, yaw: 0 }; if (state.era === 2280 && !state.ship.done && !(state.ship.woke && SH.aboard(c))) c = SHIP_AT(); player.place(c.x, c.y, c.z, c.yaw || 0); safe = [c.x, c.y, c.z, c.yaw || 0]; lampWant = null; focus = null; cut = null; locked = null; falling = 0; ui.card(''); $('toast').classList.remove('on'); $('still').style.opacity = 0; ui.fade(0, 1.4); resume(); }
-function pause(id) { if (ui.wristOn()) ui.wrist(false); ui.scope(null); ui.coach(null); playing = false; input.active = false; ui.show(id); if (document.pointerLockElement) document.exitPointerLock(); ui.prompt(null); $('hud').classList.toggle('dim', true); }
+  for(const w of shared.uWake.value) w.set(0,0,-10,0); G.state = state; W.person(null); W.setEra(state.era, state.branch, state); feel.settle(); G.wayT = 0; ui.way(null); story.enter(state); if(state.hydro){G.wayT=0;coach.hide()} setMood(state.era === 2060 ? (state.kit === 'staged' ? 'dusk' : 'arrive') : state.firstLight ? 'eve2280' : state.arrived ? 'day2280' : state.ship.done ? 'dawn2280' : 'orbit'); if(state.hydro?.step==='shelter')setMood('storm'); if(evening)eveningSky(evening,true); bakeEnv(); let c = at || state.checkpoint || { x: 8, y: 7, z: 0, yaw: 0 }; if (state.era === 2280 && !state.ship.done && !(state.ship.woke && SH.aboard(c))) c = SHIP_AT(); player.place(c.x, c.y, c.z, c.yaw || 0); safe = [c.x, c.y, c.z, c.yaw || 0]; lampWant = evening?.torch??null; focus = null; cut = null; locked = null; falling = 0; ui.card(''); $('toast').classList.remove('on'); $('still').style.opacity = 0; ui.fade(0, 1.4); resume(); }
+function pause(id) { if(G.state.hydro?.evening)G.save(); if (ui.wristOn()) ui.wrist(false); ui.scope(null); ui.coach(null); playing = false; input.active = false; ui.show(id); if (document.pointerLockElement) document.exitPointerLock(); ui.prompt(null); $('hud').classList.toggle('dim', true); }
 function resume() { if (ui.menu() === 'end') $('still').style.opacity = 0; ui.show(null); playing = true; input.active = true; input.flush(); $('hud').classList.remove('dim'); audio.start(); input.lock(); if (document.activeElement?.blur) document.activeElement.blur(); }
 G.pause = pause; G.resume = resume;
 
@@ -201,8 +242,8 @@ function cutTick(dt) {
     story.landed();s.hydro=s.returnRoute;s.returnRoute=null;
     s.arrived=s.isolated=true;s.known=['atrium','terrace'];
     begin(s,{x:-45,y:66.5,z:9.5,yaw:-Math.PI/2});
-    setMood('dawn2280');G.save();ui.clearLines();
-    ui.say('2280','On solid ground. The scanner is on the supply stand beside the capsule.');
+    G.save();ui.clearLines();
+    ui.say('2280','Last light. Pick up the scanner by the hatch.  '+torchHint(input.device));
     return;
   }
   step(7, 17.2, () => { locked = null; story.landed(); if (cut.soft) cut.t = 18.6; const L = CO.LAND_AT; player.place(L.x, L.y, L.z, L.yaw, 0.06); zone = 'clearing'; safe = [L.x, L.y, L.z, L.yaw]; setMood('dawn2280'); bakeEnv(); cull(1); ambience(1); });
@@ -237,9 +278,19 @@ function ambience(dt) {
     t.h *= 1 + .64 * mood.rain;
     t.env *= 1 + .24 * mood.rain;
   }
+  const evening=G.state.hydro?.evening;
+  if(evening){
+    const interior=['spine','stairA','stairB','freight','archive','heritage','play'].includes(zone);
+    const nightfall=darkening(evening);
+    t.h=interior?.138:zone==='coast'?1.06:.84;t.n=0;
+    t.env=(interior?.065:.57)*(1-.83*nightfall);
+    t.e=(interior?1:1.13)*opts.eveningBrightness;
+    t.ray=interior?0:.12*(1-nightfall);
+    $('touchTorch').setAttribute('aria-pressed',String(evening.torch));
+  }
   if (dt >= 1) amb = t; else for (const q in t) amb[q] += (t[q] - amb[q]) * k; hemi.intensity = mood.hemiI * amb.h + sky.u.uFlash.value * 0.8; hemi.color.copy(mood.sky).lerp(sh && G.state.ship.battery !== 'printer' ? AMBERC : ROOMC, amb.n); hemi.groundColor.copy(mood.gnd).lerp(ROOMG, amb.n); sun.intensity = up ? mood.keyI*(G.state.hydro ? (era===2060?.62:.35):1) : 0; scene.environmentIntensity = amb.env * 0.8; renderer.toneMappingExposure = mood.exp * amb.e; scene.fog.density = amb.f; shared.uFogN.value = up && !sh && !riding() ? 0 : 1; fogC.copy(mood.haze); if (!up) fogC.lerp(era === 2060 ? WARM : DARK, zone === 'daylight' ? 0.4 : 1); if (dt >= 1) scene.fog.color.copy(fogC); else scene.fog.color.lerp(fogC, k);
   const day = Math.min(1, 0.15 + mood.elev / 10) * (1 - storm * 0.7); W.circuits.day.target = day; W.dayEmit.c.copy(mood.key).lerp(mood.sky, 0.4); W.dayEmit2.c.copy(W.dayEmit.c); for (const l of pool) if (l.userData.e === W.dayEmit || l.userData.e === W.dayEmit2) l.color.copy(l.userData.e.c);
-  const auto = era === 2280 && (!up || ((inside || zone === 'atrium') && mood.rain > 0.55 && !G.state.firstLight) || ['archive', 'inspection', 'staff', 'stairA', 'reception'].includes(zone)) && zone !== 'daylight' && !(zone === 'core' && G.state.firstLight), want = lampWant ?? auto; lampK += ((want ? 1 : 0) - lampK) * Math.min(1, dt * 7); { const e = [player.x, player.y, player.eye], far = 5, ray = (a, b) => { const y = player.yaw + a, p = player.pitch + b, q = Math.cos(p); return solids.cast(e, [e[0] + Math.cos(y) * q * far, e[1] + Math.sin(y) * q * far, e[2] + Math.sin(p) * far]); }, t = lampK > 0.01 ? Math.min(ray(0, 0), ray(0.24, 0), ray(-0.24, 0), ray(0, -0.24), ray(0, 0.2)) : 1; lampN += (Math.max(0.16, Math.min(1, (t * far / 3.4) ** 1.3)) - lampN) * Math.min(1, dt * 5); } { const c = Math.cos(player.pitch), e = [player.x, player.y, player.eye], far = 24, d = solids.cast(e, [e[0] + Math.cos(player.yaw) * c * far, e[1] + Math.sin(player.yaw) * c * far, e[2] + Math.sin(player.pitch) * far]) * far, use = era === 2280 && !sh && !riding() && !story.scene && !story.fly && !cut && !locked && !W.hideHand && W.dyn.panel.parent !== camera && playing;
+  const auto = era === 2280 && (!up || ((inside || zone === 'atrium') && mood.rain > 0.55 && !G.state.firstLight) || ['archive', 'inspection', 'staff', 'stairA', 'reception'].includes(zone)) && zone !== 'daylight' && !(zone === 'core' && G.state.firstLight), want = evening?.torch ?? lampWant ?? auto; lampK += ((want ? 1 : 0) - lampK) * Math.min(1, dt * 7); { const e = [player.x, player.y, player.eye], far = 5, ray = (a, b) => { const y = player.yaw + a, p = player.pitch + b, q = Math.cos(p); return (evening?hydro.collision:solids).cast(e, [e[0] + Math.cos(y) * q * far, e[1] + Math.sin(y) * q * far, e[2] + Math.sin(p) * far]); }, t = lampK > 0.01 ? Math.min(ray(0, 0), ray(0.24, 0), ray(-0.24, 0), ray(0, -0.24), ray(0, 0.2)) : 1; lampN += (Math.max(0.16, Math.min(1, (t * far / 3.4) ** 1.3)) - lampN) * Math.min(1, dt * 5); } { const c = Math.cos(player.pitch), e = [player.x, player.y, player.eye], far = 24, d = (evening?hydro.collision:solids).cast(e, [e[0] + Math.cos(player.yaw) * c * far, e[1] + Math.sin(player.yaw) * c * far, e[2] + Math.sin(player.pitch) * far]) * far, use = era === 2280 && !sh && !riding() && !story.scene && !story.fly && !cut && !locked && !W.hideHand && W.dyn.panel.parent !== camera && playing;
     handK += ((use && want ? 1 : 0) - handK) * Math.min(1, dt * 6); hand.tick(dt, handK, { yaw: player.yaw, pitch: player.pitch, walked: feel.phase / 2.15, k: opts.bob ? Math.min(1, player.speed / 3.5) * 0.022 : 0, aspect: camera.aspect, dist: d >= far - 0.01 ? 99 : d }); hand.fill.copy(hemi.color).multiplyScalar(0.25 + hemi.intensity * 0.55).addScalar(1.15 * lampK * (1.25 - lampN * 0.8)); { const e = [player.x, player.y, player.eye], sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), r = solids.cast(e, [e[0] + sy * 0.7, e[1] - cy * 0.7, e[2] - 0.25]) * 0.74, k = Math.max(0, Math.min(1, (r - 0.16) / 0.40)); lampOut += (k - lampOut) * Math.min(1, dt * 9); lamp.position.set(0.10 + 0.30 * lampOut, -0.12 - 0.16 * lampOut, 0.02); /* held out to the right, as far as the wall allows: that distance is what lets you see the shadows it throws */ } }
   lamp.intensity = lampK * (zone === 'core' ? 17 : zone === 'receiving' ? 20 : 34) * lampN; // a hand comes up in front of the beam: no glare off near things
   if (audio.ready && (sh || riding())) { for (const k of ['wind', 'sea', 'rock', 'rain']) audio.bed(k, 0); } else if (audio.ready) { const out = zone === 'terrace' || zone === 'ledge' || zone === 'yard' || CO.isCoast(zone), rock = !up; audio.bed('wind', out ? 0.5 : up && era === 2280 ? 0.26 : zone === 'daylight' ? 0.25 : up ? 0.05 : 0); audio.bed('sea', out ? 0.3 : zone === 'atrium' && era === 2280 ? 0.14 : zone === 'daylight' ? 0.22 : 0.02); audio.bed('rain', mood.rain * (out ? 0.55 : zone === 'atrium' ? 0.45 : up ? 0.12 : 0)); audio.bed('rock', rock ? 0.3 : 0); if (era === 2060 || !up) audio.bed('machine', era === 2060 && (zone === 'workshop' || zone === 'core' || zone === 'receiving') && W.circuits.tech.target > 0.5 ? 0.35 : 0); if (era === 2280 && (rock || zone === 'atrium' || inside) && Math.random() < dt * 0.4) audio.play('drip');
@@ -254,6 +305,12 @@ const KEY = () => ({ keys: 'E', pad: 'A', touch: 'TAP' })[input.device];
 
 function step(dt) {
   const s = G.state; time += dt; s.seconds += playing && !cut ? dt : 0; W.wind.value = time; shared.uTime.value = time;
+  if(s.hydro?.evening&&playing&&!cut&&!ui.wristOn()){
+    const e=s.hydro.evening;
+    advanceEvening(e,dt);
+    eveningSky(e);
+    if((eveningSave+=dt)>15){eveningSave=0;G.save()}
+  }
   if (moodT < 1) { moodT = Math.min(1, moodT + dt / moodD); const e = moodT * moodT * (3 - 2 * moodT); lerpMood(mood, moodA, moodB, e); applyMood(); if ((envT -= dt) < 0) { envT = 5; G.envDirty = true; } }
   input.aim = !!story.align; if (story.align && !cut) { // the relay: look, stick, thumb or keys all steer the dish
     const a = story.align, k = { keys: 1.5, pad: 0.32, touch: 0.8 }[input.device], out = input.taps.has('drop') || (input.usePressed && a.t > 0.6); ui.prompt(input.device === 'touch' ? 'Step back' : null, ''); $('scopeh').textContent = { keys: 'Mouse or WASD steers. G steps back.', pad: 'A stick steers. B steps back.', touch: 'Drag to steer.' }[input.device];
@@ -272,7 +329,7 @@ function step(dt) {
     else if (player.cart && (input.usePressed || input.taps.has('drop'))) { const it = pick(); if (it?.id === 'seat') it.act(); else story.release(); held = 0; }
     else if (input.active) { focus = pick(); input.over = !!focus; const hd = holdOf(focus); if (hd) { if (!input.use) held = 0; else if (held >= 0) { held += dt; if (held >= hd) { held = -1; act(focus); } } } else { held = 0; if (focus && input.usePressed) { act(focus); held = -1; } } }
     if (player.cart) { const it = pick(); ui.prompt(it?.id === 'seat' ? it.label() : 'Let go of the cart', KEY()); } else { const hd = holdOf(focus); ui.prompt(playing && focus && !(input.zoom && focus.id === 'photo') ? focus.label() + (hd ? '  (hold)' : '') : null, KEY(), hd ? { k: Math.max(0, held) / hd } : null, focus?.need?.()); if (focus?.bat) ui.wake('batT', 1.2); if (['rack', 'desk', 'vent-WP', 'vent-AR'].includes(focus?.id) || s.panel === 'carried') ui.wake('prepT', 1.2); }
-    if (input.taps.has('lamp')) { lampWant = !(lampK > 0.5); audio.play('tick'); } if (input.taps.has('hint')) { (G.state.hydro?hydro:story).hint(); ui.wake('objT', 7); } if (input.taps.has('map')) ui.wrist(); for (const i of [0, 1, 2]) if (input.taps.has('layer' + i) && ui.wristOn()) { ui.setLayer(i); audio.play('tick'); } if (ui.wristOn() && input.taps.has('layer+')) ui.setLayer(ui.layer + 1); if (ui.wristOn() && input.taps.has('layer-')) ui.setLayer(ui.layer - 1); if (input.taps.has('pause') && playing) pause('pause');
+    if(input.taps.has('lamp'))toggleTorch(); if (input.taps.has('hint')) { (G.state.hydro?hydro:story).hint(); ui.wake('objT', 7); } if (input.taps.has('map')) ui.wrist(); for (const i of [0, 1, 2]) if (input.taps.has('layer' + i) && ui.wristOn()) { ui.setLayer(i); audio.play('tick'); } if (ui.wristOn() && input.taps.has('layer+')) ui.setLayer(ui.layer + 1); if (ui.wristOn() && input.taps.has('layer-')) ui.setLayer(ui.layer - 1); if (input.taps.has('pause') && playing) pause('pause');
   }
   document.body.classList.toggle('cutting', !!cut); if (cut || story.scene || story.fly || story.align || story.story.storm >= 0 || (story.story.first >= 0 && story.story.first < 24)) coach.hide(); // nothing is taught over the moments that matter
   if (ui.pageOn() && (cut || ui.wristOn() || !playing || Math.hypot(player.x - AT.desk[0], player.y - AT.desk[1]) > 2.6)) ui.page(null);
@@ -312,7 +369,7 @@ function air() {
 // ---------------------------------------------------------------- menus
 const saveOpts = () => store.set(OPT_KEY, JSON.stringify(opts));
 const bind = (id, key, fmt, after) => { const e = $(id), o = $(id + 'V'); const show = () => { if (e.type === 'checkbox') e.checked = opts[key]; else e.value = opts[key]; if (o) o.textContent = fmt(opts[key]); }; show(); e.addEventListener('input', () => { opts[key] = e.type === 'checkbox' ? e.checked : +e.value; show(); saveOpts(); after?.(); }); };
-bind('oFov', 'fov', v => v + '°'); bind('oSens', 'sens', v => v.toFixed(2)); bind('oMusic', 'music', v => Math.round(v * 100) + '%'); bind('oVol', 'volume', v => Math.round(v * 100) + '%', () => audio.volume()); bind('oText', 'text', v => Math.round(v * 100) + '%', () => document.documentElement.style.setProperty('--t', opts.text)); bind('oBob', 'bob'); bind('oCalm', 'calm'); bind('oInv', 'invert'); bind('oRum', 'rumble'); bind('oTips', 'tips', null, () => { if (opts.tips) { coach.reset(); saveOpts(); } }); bind('oHud', 'hud'); document.documentElement.style.setProperty('--t', opts.text);
+bind('oEvening','eveningBrightness',v=>Math.round(v*100)+'%');bind('oFov', 'fov', v => v + '°'); bind('oSens', 'sens', v => v.toFixed(2)); bind('oMusic', 'music', v => Math.round(v * 100) + '%'); bind('oVol', 'volume', v => Math.round(v * 100) + '%', () => audio.volume()); bind('oText', 'text', v => Math.round(v * 100) + '%', () => document.documentElement.style.setProperty('--t', opts.text)); bind('oBob', 'bob'); bind('oCalm', 'calm'); bind('oInv', 'invert'); bind('oRum', 'rumble'); bind('oTips', 'tips', null, () => { if (opts.tips) { coach.reset(); saveOpts(); } }); bind('oHud', 'hud'); document.documentElement.style.setProperty('--t', opts.text);
 const qb = $('oQ'), qs = () => { qb.textContent = 'Picture: ' + (opts.quality === 'low' ? 'Fast' : opts.quality === 'max' ? 'Max' : 'Full'); }; qs(); qb.onclick = () => { opts.quality = opts.quality === 'low' ? 'max' : opts.quality === 'max' ? 'high' : 'low';
   saveOpts(); G.save();
   const url = new URL(location.href);
@@ -330,7 +387,7 @@ function startLight(viaShip){
 };
 $('pHint').onclick = () => { resume(); (G.state.hydro?hydro:story).hint(); ui.wake('objT', 7); };
 $('bChap').onclick = () => ui.show('chapters'); for (const b of document.querySelectorAll('[data-ch]')) b.onclick = () => { const c = b.dataset.ch, s = R.newState(); s.looked = true; if (c === '2060') return fresh(); R.togglePower(s, 'exhibits'); R.togglePower(s, 'climate'); R.togglePower(s, 'lift'); R.stageKit(s); if (c === 'panel') { s.liftZ = -30; s.cart = { x: -7, y: 14.7, z: -30, yaw: 1.57 }; begin(s, { x: -6, y: 14, z: -30, yaw: 3.0 }); return; } if (c === 'storm') { R.commit(s); begin(s, { x: -7, y: 5.3, z: 0, yaw: -1.57 }); return; } const br = c === 'land' || c === 'ship' ? 'WP' : c; if (br !== 'NONE') { R.takePanel(s); R.placePanel(s, br); } R.commit(s); s.message = true; R.toFuture(s); if (c === 'ship') { begin(s); story.introShip(); return; } R.landed(s); if (c === 'land') { begin(s, { ...CO.LAND_AT }); story.introLand(); return; } s.arrived = true; begin(s, { x: 8, y: 7, z: 0, yaw: 0 }); story.intro80(); };
-$('bOpt').onclick = () => { menuFrom = 'title'; ui.show('options'); }; $('pOpt').onclick = () => { menuFrom = 'pause'; ui.show('options'); }; $('oBack').onclick = $('kBack').onclick = () => ui.show(menuFrom); $('bKeys').onclick = () => { menuFrom = 'title'; ui.show('controls'); }; $('pKeys').onclick = () => { menuFrom = 'pause'; ui.show('controls'); }; $('hBack').onclick = () => ui.show('title'); $('pRes').onclick = resume; $('pTitle').onclick = () => { G.save(); hydro.root.visible=false; W.root.visible=true; sky.far.rotation.y=0; title(); };
+$('bOpt').onclick = () => { menuFrom = 'title'; ui.show('options'); }; $('pOpt').onclick = () => { menuFrom = 'pause'; ui.show('options'); }; $('oBack').onclick = $('kBack').onclick = () => ui.show(menuFrom); $('bKeys').onclick = () => { menuFrom = 'title'; ui.show('controls'); }; $('pKeys').onclick = () => { menuFrom = 'pause'; ui.show('controls'); }; $('hBack').onclick = () => ui.show('title'); $('pRes').onclick = resume; $('pTitle').onclick = () => { G.save();audio.bed('podFan',0,.1);audio.bed('raceWater',0,.1);$('touchTorch').hidden=true; hydro.root.visible=false; W.root.visible=true; sky.far.rotation.y=0; title(); };
 $('cYes').onclick = () => { const r = R.commit(G.state); if (!r.ok) return ui.toast(r.why); story.setPanel(); audio.play('clunk'); G.save(); resume(); ui.clearLines(); ui.say('HELPER', { WP: 'Workshop protection confirmed.', AR: 'Archive protection confirmed.', NONE: 'Panel left stowed. The essential kit is secured.' }[G.state.branch]); ui.say('HELPER', 'The external network is still up. This terminal can send one message.'); }; $('cNo').onclick = resume;
 $('eStay').onclick = resume; $('eAgain').onclick = fresh; $('eTitle').onclick = () => { $('still').style.opacity = 0; G.save(); hydro.root.visible=false; W.root.visible=true; sky.far.rotation.y=0; title(); }; $('touchPause').onclick = () => playing && pause('pause'); $('touchMap').onclick = () => ui.wrist();
 
@@ -350,7 +407,7 @@ let last = performance.now(), hold = Q.has('hold'); function loop(now) { if (hol
 requestAnimationFrame(loop);
 
 // The seam the playtest drives. Steps the real loop; never moves the player by itself.
-window.__sky = { get visualState(){return {fan,door:W.doors['atrium-terrace'].open,effectsScale,storedWater,wakes:shared.uTracks.value.filter(q=>q.w>0 && time-q.z<1.3).length}}, get mistActive(){return !!weather?.shader.enabled}, get wakeCount(){return shared.uWake.value.filter(w=>w.w>0 && time>=w.z && time-w.z<1.8).length}, shade, coach, pool, G, W, R, CO, SH, player, story, hydro, pick, input, ui, opts, renderer, begin, setMood, fresh, get zone() { return zone; }, get mood() { return mood; }, get cut() { return cut; }, hold: v => { hold = v; last = performance.now(); }, advance(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { input.poll(dt); if (playing || cut) step(dt); } cull(); }, frame(dt) { input.poll(dt); if (playing || cut) step(dt); }, paint(dt) { cull(); draw(dt); }, draw: () => { draw(0); cull(); ambience(1); bakeEnv(); for (let i = 0; i < 30; i++) { W.updateCircuits(0.05, time + i); lightPool(0.05, zone); } shadowDirty = true; shadowT = 0; draw(0); }, look(x, y, z, yaw, pitch = 0) { player.place(x, y, z, yaw, pitch); zone = zoneAt(x, y, z + 0.1); } };
+window.__sky = { get eveningStatus(){const h=G.state.hydro;return h?.evening?{...h.evening,sky:mood.elev,beam:lamp.intensity,desk:G.state.atriumLit,zone}:null}, get visualState(){return {fan,door:W.doors['atrium-terrace'].open,effectsScale,storedWater,wakes:shared.uTracks.value.filter(q=>q.w>0 && time-q.z<1.3).length}}, get mistActive(){return !!weather?.shader.enabled}, get wakeCount(){return shared.uWake.value.filter(w=>w.w>0 && time>=w.z && time-w.z<1.8).length}, shade, coach, pool, G, W, R, CO, SH, player, story, hydro, pick, input, ui, opts, renderer, begin, setMood, fresh, get zone() { return zone; }, get mood() { return mood; }, get cut() { return cut; }, hold: v => { hold = v; last = performance.now(); }, advance(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { input.poll(dt); if (playing || cut) step(dt); } cull(); }, frame(dt) { input.poll(dt); if (playing || cut) step(dt); }, paint(dt) { cull(); draw(dt); }, draw: () => { draw(0); cull(); ambience(1); bakeEnv(); for (let i = 0; i < 30; i++) { W.updateCircuits(0.05, time + i); lightPool(0.05, zone); } shadowDirty = true; shadowT = 0; draw(0); }, look(x, y, z, yaw, pitch = 0) { player.place(x, y, z, yaw, pitch); zone = zoneAt(x, y, z + 0.1); } };
 
 // Time comparison is confined to the no-save Atrium preview. The normal
 // campaign still controls its own cart, power, doors and transition to 2280.
