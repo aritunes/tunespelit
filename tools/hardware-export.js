@@ -37,8 +37,21 @@ async function bakeEquipment(){
      o.removeFromParent();
    }
    root.add(scanner);
+   // The atlas travels with the model. Reuse the game's existing tiling maps in
+   // Godot so normal maps and albedo don't get embedded in two separate packs.
+   const surfaces=new Map();
    root.traverse(o=>{
      if(!o.isMesh)return;
+     const m=o.material;
+     if(m.name.startsWith('Storm_')||o.name.startsWith('Unit_')){
+       if(!surfaces.has(m)){
+         const light=new THREE.MeshStandardMaterial({color:m.color,roughness:m.roughness,metalness:m.metalness,
+           side:m.side,vertexColors:true});
+         light.name=o.name.startsWith('Unit_')?'Robot_'+o.name.split('_')[1]:m.name;
+         surfaces.set(m,light);
+       }
+       o.material=surfaces.get(m);
+     }
      if(o.material.bumpMap){o.material.bumpMap=null;o.material.metalnessMap=o.material.roughnessMap;}
    });
    const bytes=await new EquipmentExporter().parseAsync(root,{binary:true,onlyVisible:false});

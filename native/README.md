@@ -1,4 +1,4 @@
-# HopeTest v0.13.2 · Blackout
+# HopeTest v0.13.3 · Blackout
 
 Open project.godot in Godot 4.8 with Forward+ and keep ../HopeTest/src/assets next to native. On Ari's PC, Play.cmd uses the portable engine two levels above native.
 
@@ -9,6 +9,10 @@ This experiment covers the Welcome Atrium. The browser build on this branch reta
 - In 2280, face the lit console at the west wall and hold E to restore power. Face the service cart to take or release it with E.
 - J toggles the draft, K toggles extraction after power returns, V toggles volumetric fog and Q adjusts quality. In the browser storm shortcut, J operates the terrace door.
 - Run `godot --audio-driver Dummy --headless --script res://test.gd` from native for cart, ripple, year and repair checks.
+
+## Storm scene
+
+In Blackout, aim at the seated robot with the flashlight for a brief gesture toward the case. A damaged window support swings down and drops shards into a puddle. Both events reset with B. The export includes the articulated exhibit, broken architecture, foliage atlas and debris. The native renderer uses leaves.gdshader and patina.gdshader with the existing browser material maps. The free exploration scene keeps its original exhibit.
 
 ## Service equipment
 

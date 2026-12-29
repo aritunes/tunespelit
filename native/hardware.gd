@@ -2,6 +2,7 @@ extends Node3D
 # All pivots, geometry and surface maps come from HopeTest/src/hardware.js.
 # The same gameplay state drives both builds. No input or inventory is handled here.
 var pieces:Dictionary={}
+var ruin=preload('res://ruin.gd').new()
 var finishes:Dictionary={}
 var grip:Node3D
 var readout:Label
@@ -18,7 +19,7 @@ var socket_glow:=OmniLight3D.new()
 var signal_glow:=OmniLight3D.new()
 var wire:=Curve3D.new()
 
-func setup(camera:Camera3D):
+func setup(camera:Camera3D,game):
 	var raw:=FileAccess.get_file_as_bytes("res://hardware.bin").decompress_dynamic(64000000,FileAccess.COMPRESSION_GZIP)
 	var doc:=GLTFDocument.new()
 	var state:=GLTFState.new()
@@ -66,6 +67,7 @@ void fragment(){
 				item.material_override=fabric
 	for k in ["Tape","Indicator","Circuit","Phosphor","DriverCell"]:
 		assert(finishes.has(k),"Missing finish "+k)
+	ruin.setup(root,game)
 	grip=pieces.Scanner
 	grip.reparent(camera,false)
 	for item in grip.find_children("*","GeometryInstance3D",true,false):
@@ -108,6 +110,7 @@ void fragment(){
 	stop()
 
 func stop():
+	ruin.activate(false)
 	visible=false
 	grip.visible=false
 	clock=0.
@@ -123,6 +126,7 @@ func stop():
 func update_rig(dt:float,game):
 	visible=true
 	clock+=dt
+	ruin.update(dt,clock,game)
 	var seen:bool=game.driver_found
 	var taken:bool=game.recovered
 	var complete:bool=game.restored

@@ -376,7 +376,7 @@ func setup_torch():
 	torch.shadow_normal_bias=.018
 	torch.visible=false
 	future.add_child(rig)
-	rig.setup(cam)
+	rig.setup(cam,self)
 	cable=rig.pieces.Cable
 
 func start_blackout():
@@ -398,6 +398,7 @@ func start_blackout():
 	console.visible=false
 	console_display.visible=false
 	rig.stop()
+	rig.ruin.activate(true)
 	rig.update_rig(0.,self)
 	env.ambient_light_color=Color("82afdb")
 	env.ambient_light_energy=.28

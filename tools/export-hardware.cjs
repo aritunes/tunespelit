@@ -34,7 +34,7 @@ app.whenReady().then(async()=>{
     const bytes=z.gunzipSync(candidate,{maxOutputLength:100000000});
     if(bytes.toString('ascii',0,4)!=='glTF'||bytes.readUInt32LE(8)!==bytes.length)throw Error('Bad GLB');
     const json=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
-    if(!['Cabinet','Hatch','Head','Rotor','Scanner','Readout','Module','Cable','Drop'].every(n=>json.nodes.some(o=>o.name===n))||json.meshes.length<40)throw Error('Missing hardware');
+    if(!['Cabinet','Hatch','Head','Rotor','Scanner','Readout','Module','Cable','Drop','Neck','Elbow','FoliageBreach','Truss','Shard9'].every(n=>json.nodes.some(o=>o.name===n))||json.meshes.length<40)throw Error('Missing hardware');
     pack=candidate;
   });
   ipcMain.on('finish',(e,status)=>{

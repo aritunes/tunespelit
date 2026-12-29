@@ -1,3 +1,7 @@
+AriTunes v0.13.3 · Blackout
+Open v0133/index.html or https://aritunes.github.io/tunespelit/HopeTest/v0133/
+Choose Blackout. Press F and aim at the seated robot. Follow its gesture to the striped case. Scan the case, take the driver with E and follow the amber cable. Hold E at the lamp to install the driver.
+
 AriTunes v0.13.2 · Blackout
 Open v0132/index.html or https://aritunes.github.io/tunespelit/HopeTest/v0132/
 Choose Blackout. Press F, keep the beam on the striped case, and press E to take the exposed driver. Follow the moving light along the cable and hold E to fit the module. Blackout leaves campaign saves untouched.
