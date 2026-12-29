@@ -1,3 +1,7 @@
+AriTunes v0.13.4 · Blackout
+Open v0134/index.html or https://aritunes.github.io/tunespelit/HopeTest/v0134/
+Choose Blackout. For the new indirect lighting choose Max. Use F for the flashlight, V for volumetric mist, and E for the driver and lamp.
+
 AriTunes v0.13.3 · Blackout
 Open v0133/index.html or https://aritunes.github.io/tunespelit/HopeTest/v0133/
 Choose Blackout. Press F and aim at the seated robot. Follow its gesture to the striped case. Scan the case, take the driver with E and follow the amber cable. Hold E at the lamp to install the driver.

@@ -3,6 +3,10 @@ uniform sampler2D slab : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D trace_map : repeat_disable, filter_linear_mipmap;
 uniform float blackout;
+uniform float return_light;
+uniform sampler2D pool : source_color, repeat_disable, filter_linear;
+uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
+uniform bool pool_active;
 uniform float cable_live;
 uniform float age;
 uniform vec4 tracks[4];
@@ -26,6 +30,13 @@ void fragment(){
   ALBEDO=col*(1.-wet*.67)*mix(.34,1.,trace.r)*mix(.56,1.,mix(trace.g,1.,age));
   AO=trace.r;
   ROUGHNESS=mix(.39+.38*age,.14,wet);
+  float grain=texture(relief,UV*3.57+vec2(.02*seconds,0.)).g-.5;
+  float patch=clamp(.5+.32*sin(p.x*3.2+p.y)+.22*cos(p.y*6.7-p.x)+.31*grain,0.,1.);
+  if(blackout>.5){
+    // A rough film at puddle edges replaces the perfect mirror on dry grout.
+    ROUGHNESS=mix(.71,mix(.21,.39,patch),wet);
+    SPECULAR=mix(.18,pool_active?.17:.355,wet)*mix(.48,1.,trace.r);
+  }
   float open=step(.30,hash(floor(p*vec2(.64,.57))))*step(-10.7,p.y);
   vec2 rings=vec2(0.);
   if(wet>.015){
@@ -47,8 +58,9 @@ void fragment(){
        if(dt>0. && dt<1.8) rings+=delta/(length(delta)+.01)*cos(front*64.)*exp(-19.*abs(front)-1.9*dt)*.24*wake[k].w;
     }
   }
+  rings+=blackout*wet*(vec2(grain,n.x-.5)*vec2(.094,.139)+.014*vec2(sin(p.y*34.+seconds+8.*grain),cos(p.x*27.-seconds+grain*5.)));
   NORMAL_MAP=vec3(mix(n.rg,vec2(.5)+rings,wet),1.);
-  NORMAL_MAP_DEPTH=.8;
+  NORMAL_MAP_DEPTH=mix(.8,.71,blackout);
   vec3 lamp=vec3(17.39,1.75,-10.9)-world_pos;
   vec3 incident=normalize(world_pos-CAMERA_POSITION_WORLD);
   vec3 ray=reflect(incident,normalize(vec3(rings.x,1.,rings.y)+blackout*vec3(n.x-.5,0.,n.y-.5)*.117));
@@ -56,6 +68,7 @@ void fragment(){
   float glare=pow(max(0.,dot(dl,ray)),82.);
   float streak=exp(-abs(dl.x*ray.z-dl.z*ray.x)*23.)*smoothstep(.2,.8,dot(dl,ray));
   float shimmer=.3+.9*smoothstep(.35,.68,n.r);
+  if(blackout>.5)shimmer*=.26+1.7*smoothstep(.34,.61,texture(weather,p*vec2(1.9,7.5)+rings).r);
   vec3 amber=vec3(1.,.435,.093);
   EMISSION=col*power*amber*3.1*mix(.19,1.,trace.b)/(.62+dot(lamp,lamp))
     +power*amber*(1.9*glare+.39*streak)*wet*shimmer*trace.r
@@ -68,6 +81,34 @@ void fragment(){
     vec3 pane=world_pos+ray*((24.88-world_pos.x)/max(.001,ray.x));
     float bars=smoothstep(.02,.07,abs(fract(pane.z*.455)-.5))*smoothstep(.01,.05,abs(fract(pane.y*.456)-.5));
     float window=smoothstep(.05,.4,ray.x)*smoothstep(.45,1.4,pane.y)*(1.-smoothstep(6.7,8.,pane.y))*bars*smoothstep(-13.8,-11.8,pane.z)*(1.-smoothstep(-1.6,.0,pane.z));
-    EMISSION+=wet*shimmer*(vec3(.11,.23,.39)*(1.3*band+window*.46)+route*amber*cable_live*(.09+.26*led));
+    float glancing=pow(1.-clamp(-incident.y,0.,1.),3.);
+    // The lower camera sees the underside of the view frustum. Flip its
+    // image once, then integrate the rough footprint in reflected space.
+    if(pool_active){
+      vec2 turbulence=texture(weather,p*vec2(.95,3.35)+seconds*.004).rg-.5;
+      vec2 uv=vec2(SCREEN_UV.x,1.-SCREEN_UV.y);
+      uv+=(rings*.145+vec2(.02,.041)*turbulence)*wet;
+      vec2 axis=vec2(.0007,.0021+.0033*patch)*(.5+.5*glancing);
+      vec3 rad=vec3(0.);
+      for(int i=0;i<5;i++){
+        float k=float(i)-2.;
+        rad+=texture(pool,clamp(uv+axis*vec2(sin(k*3.86),k),vec2(.001),vec2(.999))).rgb*.2;
+      }
+      float fade=1.-smoothstep(.45,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
+      float coat=mix(.034,.29+.195*glancing,wet)*fade*edge*trace.r;
+      ALBEDO*=1.-coat*.62;
+      EMISSION+=rad*coat*vec3(.79,.86,.92);
+    }
+    float frost=(.23+.77*trace.r)*(.42+.68*glancing)*(.25+.75*shimmer);
+    float moon_path=pow(max(0.,dot(ray,moon)),116.)*smoothstep(8.,20.,p.x);
+    vec3 west=vec3(2.22,1.63,-7.)-world_pos;
+    vec3 west_dir=normalize(west);
+    float west_band=exp(-abs(west_dir.x*ray.z-west_dir.z*ray.x)*18.)*smoothstep(.31,.9,dot(ray,west_dir));
+    float glow=pow(max(0.,dot(ray,west_dir)),54.)+.24*west_band;
+    float horizon=smoothstep(.33,.9,ray.x)*smoothstep(4.,21.,p.x);
+    EMISSION+=wet*frost*(vec3(.27,.53,.9)*(.28*band*window+.13*window+.31*moon_path+.072*horizon)
+       +amber*return_light*glow*.68);
+    EMISSION+=wet*shimmer*route*amber*cable_live*(.13+.54*led);
+    EMISSION+=col*trace.r*(vec3(.09,.18,.32)*smoothstep(9.,24.,p.x)+amber*return_light*3.8/(1.+dot(west,west)));
   }
 }

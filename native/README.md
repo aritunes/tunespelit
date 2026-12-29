@@ -1,4 +1,4 @@
-# HopeTest v0.13.3 · Blackout
+# HopeTest v0.13.4 · Blackout
 
 Open project.godot in Godot 4.8 with Forward+ and keep ../HopeTest/src/assets next to native. On Ari's PC, Play.cmd uses the portable engine two levels above native.
 
@@ -9,6 +9,12 @@ This experiment covers the Welcome Atrium. The browser build on this branch reta
 - In 2280, face the lit console at the west wall and hold E to restore power. Face the service cart to take or release it with E.
 - J toggles the draft, K toggles extraction after power returns, V toggles volumetric fog and Q adjusts quality. In the browser storm shortcut, J operates the terrace door.
 - Run `godot --audio-driver Dummy --headless --script res://test.gd` from native for cart, ripple, year and repair checks.
+
+## Storm lighting
+
+Blackout uses a moving fog volume, the browser cloud field and a lower camera for wet planar reflections. Q disables the lower camera, SSR and screen-space indirect lighting and reduces 3D resolution. V toggles volumetric fog. The bay haze remains visible. The camera excludes the scanner and reflective floor on layer 2. Local diffuse lights approximate offscreen bounce from the opening and both powered fixtures.
+
+Run node tools/export-weather.mjs from the checkout root to regenerate native/weather.bin from HopeTest/src/noise.js. Pass --check to verify it. Use --source=../HopeTest while authoring against the adjacent main worktree.
 
 ## Storm scene
 

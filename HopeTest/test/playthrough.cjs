@@ -1,7 +1,7 @@
 // Three runs from the title screen to First Light, side by side, plus the things a
 // player does wrong. NODE_PATH=$(npm root -g) node test/playthrough.cjs [WP AR NONE]
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
-const URL0 = 'file://' + path.resolve(__dirname, '../v0133/index.html') + '?q=low', BOT = fs.readFileSync(path.join(__dirname, 'bot.js'), 'utf8');
+const URL0 = 'file://' + path.resolve(__dirname, '../v0134/index.html') + '?q=low', BOT = fs.readFileSync(path.join(__dirname, 'bot.js'), 'utf8');
 async function run(branch) {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), out = [], errs = []; let checks = 0;
   const p = await b.newPage({ viewport: { width: 480, height: 270 } }); p.on('pageerror', e => errs.push(e.stack.slice(0, 500))); p.on('console', m => { if (m.type() === 'error' || /light sheets/.test(m.text())) errs.push(m.text().slice(0, 400)); });

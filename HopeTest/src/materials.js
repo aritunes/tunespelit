@@ -241,6 +241,19 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
         outgoingLight*=1.-lightMask*(1.-pane)*.68;
         outgoingLight+=diffuseColor.rgb*lightMask*pane*vec3(1.05,.555,.24)*(.86+.68*gAO);
         vec3 fromBulb=vec3(17.39,1.75,-10.90)-vWP;
+        // Large patches of reflected light remain when the source leaves
+        // the frame. The floor visibility bake occludes their diffuse return.
+        if (uAtrium.w>.5) {
+          vec3 east=vec3(22.84,3.8,-5.7)-vWP;
+          vec3 returnSpot=vec3(18.9,.63,-7.95)-vWP;
+          vec3 west=vec3(3.21,1.21,-7.2)-vWP;
+          vec3 amber=vec3(16.38,1.03,-9.38)-vWP;
+          float incidence=.38+.62*max(0.,dot(gN,east*inversesqrt(.1+dot(east,east))));
+          vec3 spill=vec3(.39,.73,1.12)*(incidence*3.1/(5.+dot(east,east))+.26/(1.6+dot(returnSpot,returnSpot)));
+          spill+=vec3(1.,.26,.046)*.069/(.7+dot(amber,amber));
+          spill+=vec3(1.,.42,.105)*uAtrium.y*(2.45/(2.+dot(amber,amber))+3.45/(2.2+dot(west,west)));
+          outgoingLight+=diffuseColor.rgb*spill*rt.r*(.28+.72*gAO)*(1.-.49*gWet);
+        }
         float warmth=1./(.65+dot(fromBulb,fromBulb)*.48);
         outgoingLight+=diffuseColor.rgb*vec3(1.65,.645,.122)*warmth*uAtrium.y*mix(.24,1.,rt.b)*(.86+.44*fine);
       }
@@ -291,12 +304,24 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
             rip += (chop.rg-.5)*.023*wetK*gust*uRain*runoff;
           }
           float lod = mix(mix(3.4, 1.6, smoothstep(1., 16., dist)) + texRough * 1.4, .3, wetK), bl = (1. - wetK) * .010; vec3 rf = vec3(0.);
+          // The mirror holds radiance above the floor. Blur the reflected
+          // footprint across the slope of each wet slab, keeping dry edges matte.
+          if(paving>.5 && uAtrium.w>.5){
+            vec2 grain=texture2D(uNoise,vWP.xz*vec2(.95,3.35)+uTime*.004).rg-.5;
+            float scuff=clamp(.19+texRough*.47+grain.g*.51+stoneRelief*.72,.0,1.);
+            float stretch=.52+.48*smoothstep(1.7,12.,dist);
+            rip+=vec2(.009,.021)*grain*wetK*stretch;
+            lod+=wetK*(.39+1.16*scuff)*stretch;
+            bl+=wetK*(.0011+.0036*scuff)*stretch;
+          }
           for (int i = 0; i < 4; i++) { float o = float(i) - 1.5; rf += textureLod(uMirror, suv + rip + vec2(fract(o * .77) * .5 - .25, o) * bl + (1. - wetK) * (normal.xy - N0.xy) * .03, lod).rgb; }
           rf /= 4.; float k = max(polish * (.12 + .88 * fr), wetK * (.13 + .87 * pow(fr, .85)));
           if(paving>.5 && uAtrium.w>.5){
             // Sloped rainwater carries the actual beam and window into the room.
             k+=wetK*(.11+.18*sqrt(fr))*(1.-stoneRelief);
-            rf*=vec3(1.04,1.12,1.17);
+            float bay=smoothstep(7.,23.,vWP.x);
+            vec3 cool=vec3(.031,.061,.10)*(.33+.67*bay);
+            rf=mix(rf*vec3(1.04,1.12,1.17),cool,.23*smoothstep(1.,13.,dist));
           }
           outgoingLight = mix(outgoingLight, rf, clamp(k, 0., .95));
           if (paving>.5) {
@@ -314,6 +339,10 @@ export function surfaceMaterial(S, { tint = 0xffffff, rough = 1, metal = 0, norm
             if(uAtrium.w>.5){
               vec3 moon=normalize(vec3(.984,.167,-.112));
               vec2 slope=texture2D(uNoise,vWP.xz*vec2(1.2,4.7)+rip*1.5).rg-.5;
+              vec3 westDir=normalize(vec3(2.22,1.63,-7.)-vWP);
+              float polar=max(0.,dot(westDir,reflected));
+              float track=exp(-abs(westDir.x*reflected.z-westDir.z*reflected.x)*18.)*smoothstep(.31,.9,polar);
+              outgoingLight+=amber*wetK*uAtrium.y*(.72*pow(polar,54.)+.19*track)*sparkle;
               float crossSea=reflected.z*moon.x-reflected.x*moon.z;
               float band=exp(-abs(crossSea+slope.x*.11)*15.);
               float core=pow(max(0.,dot(moon,reflected)),235.);

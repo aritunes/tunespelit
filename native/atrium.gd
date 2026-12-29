@@ -109,6 +109,7 @@ func import_browser_atrium():
 		var m:=item.mesh.surface_get_material(0) as StandardMaterial3D
 		count+=1
 		if item.name.begins_with("floor_"):
+			item.layers=2
 			item.material_override=wet
 			continue
 		if !m:continue
@@ -180,6 +181,146 @@ func solid_at(p:Vector3,s:Vector3):
 	fixed.add_child(col)
 	add_child(fixed)
 	fixed.position=p
+
+# SSIL handles local colour transfer. These diffuse-only lights carry the
+# offscreen spill from the broken bay, the case and the two work lamps.
+var sea_air:=FogVolume.new()
+var bank:=ShaderMaterial.new()
+var spill:=Node3D.new()
+var work_spill:=Node3D.new()
+var drift:=0.
+var extract:=0.
+var lamp_blend:=0.
+func indirect(parent:Node3D,at:Vector3,tint:Color,energy:float,radius:float):
+	var bounce:=OmniLight3D.new()
+	parent.add_child(bounce)
+	bounce.position=at
+	bounce.light_color=tint
+	bounce.light_energy=energy
+	bounce.omni_range=radius
+	bounce.omni_attenuation=1.15
+	bounce.light_specular=0.
+	bounce.light_volumetric_fog_energy=.11
+	bounce.light_indirect_energy=0.
+# Camera reflected in the floor plane at Y=0. Only world geometry is in
+# layer one. Layer two excludes the scanner and reflective tiles from this pass.
+var pool_view:=SubViewport.new()
+var pool_cam:=Camera3D.new()
+func setup_reflections():
+	var weather=Image.create_from_data(512,512,false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes("res://weather.bin"))
+	weather.generate_mipmaps()
+	var pattern=ImageTexture.create_from_image(weather)
+	sky_shader.set_shader_parameter("weather",pattern)
+	wet.set_shader_parameter("weather",pattern)
+	# The source glazing uses a cutout mask for salt streaks. In the native
+	# lighting pass keep the glass continuous and vary its roughness instead.
+	var pane:=ShaderMaterial.new()
+	pane.shader=shader_text("glazing.gdshader")
+	pane.set_shader_parameter("weather",pattern)
+	pane.set_shader_parameter("dirt",texture_from_web("moss_c"))
+	for item in future.find_children("*","MeshInstance3D",true,false):
+		if not item.name.begins_with("fixture_"):continue
+		var b:AABB=item.global_transform*item.get_aabb()
+		if b.position.z < -13.8 and b.size.z < .01 and b.size.y>3. and b.size.x>1.:
+			item.material_override=pane
+	for part in rig.grip.find_children("*","GeometryInstance3D",true,false):part.layers=2
+	pool_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	pool_view.size=Vector2i(832,468)
+	pool_view.disable_3d=false
+	pool_view.gui_disable_input=true
+	add_child(pool_view)
+	pool_view.add_child(pool_cam)
+	pool_cam.cull_mask=1
+	pool_cam.near=.18
+	var auxiliary:=Environment.new()
+	auxiliary.sky=env.sky
+	auxiliary.background_mode=Environment.BG_SKY
+	auxiliary.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	auxiliary.ambient_light_color=Color("82afdb")
+	auxiliary.ambient_light_energy=.235
+	auxiliary.fog_enabled=true
+	auxiliary.fog_density=.018
+	auxiliary.fog_light_color=Color("658ab2")
+	auxiliary.fog_light_energy=.35
+	auxiliary.fog_sky_affect=.09
+	auxiliary.tonemap_mode=Environment.TONE_MAPPER_ACES
+	pool_cam.environment=auxiliary
+	wet.set_shader_parameter("pool",pool_view.get_texture())
+func sync_pool():
+	var active:=blackout and reflective and cam.global_position.y>.25 and cam.global_basis.z.y>-.5
+	wet.set_shader_parameter("pool_active",active)
+	pool_view.render_target_update_mode=SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
+	if !active:return
+	var extent:=get_viewport().get_visible_rect().size
+	var size:=Vector2i(extent*minf(.69,1152./maxf(extent.x,1.))).max(Vector2i(32,32))
+	if pool_view.size!=size:pool_view.size=size
+	pool_cam.fov=cam.fov
+	var reflect_y:=Vector3(1.,-1.,1.)
+	var basis3:=cam.global_basis
+	pool_cam.global_transform=Transform3D(Basis(basis3.x*reflect_y,-basis3.y*reflect_y,basis3.z*reflect_y),cam.global_position*reflect_y)
+
+func setup_mist():
+	future.add_child(spill)
+	spill.visible=false
+	spill.add_child(work_spill)
+	bank.shader=shader_text("tide.gdshader")
+	spill.add_child(sea_air)
+	sea_air.size=Vector3(37.,12.,22.)
+	sea_air.position=Vector3(14.,3.8,-7.)
+	sea_air.material=bank
+	indirect(spill,Vector3(22.84,3.8,-5.7),Color("87c5ff"),2.25,10.)
+	indirect(spill,Vector3(18.9,.63,-7.95),Color("89c6e7"),.51,4.7)
+	indirect(spill,Vector3(16.55,.56,-9.6),Color("ff682e"),.24,2.95)
+	indirect(work_spill,Vector3(10.21,2.1,-12.24),Color("ffb355"),1.9,6.4)
+	indirect(work_spill,Vector3(16.38,1.03,-9.38),Color("ffb163"),1.85,6.9)
+	indirect(work_spill,Vector3(5.3,2.4,-12.1),Color("ffc382"),2.9,8.5)
+	indirect(work_spill,Vector3(8.35,1.38,-9.6),Color("ffbb75"),.8,5.1)
+	indirect(work_spill,Vector3(3.21,1.21,-7.2),Color("ffb366"),2.1,7.)
+func night_optics(on:bool):
+	spill.visible=on
+	work_spill.visible=false
+	drift=0.
+	extract=0.
+	lamp_blend=0.
+	for f in fog_patches:f.visible=!on
+	sun.light_specular=.075 if on else 1.
+	torch.light_specular=.26 if on else 1.
+	torch.light_volumetric_fog_energy=.86 if on else .72
+	exhibit_spot.light_specular=.28 if on else 1.
+	exhibit_spot.light_volumetric_fog_energy=1.6 if on else 4.2
+	env.volumetric_fog_temporal_reprojection_amount=.59 if on else .72
+	env.volumetric_fog_anisotropy=.34 if on else .29
+	env.volumetric_fog_sky_affect=1.
+	env.fog_enabled=on
+	env.fog_light_color=Color("86a4be")
+	env.fog_light_energy=.41
+	env.fog_sky_affect=.12
+	env.fog_density=.0037
+	env.fog_height=1.1
+	env.fog_height_density=.006
+	env.fog_sun_scatter=.08
+	env.adjustment_enabled=on
+	env.adjustment_contrast=1.025
+	env.adjustment_saturation=.89
+	env.adjustment_brightness=1.015
+	get_viewport().screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA if on else Viewport.SCREEN_SPACE_AA_DISABLED
+	env.ssil_radius=3.45 if on else 2.1
+	env.ssil_intensity=1.43 if on else .81
+	env.ssr_max_steps=64 if on else 48
+	env.glow_intensity=.61 if on else .47
+	env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED if on else Environment.REFLECTION_SOURCE_BG
+	update_mist(0.)
+	sync_pool()
+func update_mist(dt:float):
+	drift+=dt*(.63 if breeze else .083)
+	extract=lerpf(extract,1. if vent and restored else 0.,1.-exp(-dt*1.05))
+	lamp_blend=lerpf(lamp_blend,1. if restored else 0.,1.-exp(-dt*4.))
+	work_spill.visible=restored and blackout
+	bank.set_shader_parameter("time_s",elapsed)
+	bank.set_shader_parameter("drift",drift)
+	bank.set_shader_parameter("power",lamp_blend)
+	bank.set_shader_parameter("extract",extract)
+	wet.set_shader_parameter("return_light",lamp_blend)
 
 func setup_weather():
 	sky_shader.shader=shader_text("bay.gdshader")
@@ -277,6 +418,8 @@ func setup_weather():
 		glow.position=p
 		glow.light_color=Color("ffc483")
 		glow.light_energy=2.
+		glow.light_specular=.28
+		glow.light_volumetric_fog_energy=.53
 		glow.omni_range=5.
 
 # A free-rolling service cart in the storm study. Test the next swept
@@ -401,15 +544,16 @@ func start_blackout():
 	rig.ruin.activate(true)
 	rig.update_rig(0.,self)
 	env.ambient_light_color=Color("82afdb")
-	env.ambient_light_energy=.28
+	env.ambient_light_energy=.235
 	env.tonemap_exposure=.98
 	sun.light_color=Color("90c5fc")
-	sun.light_energy=.48
+	sun.light_energy=.38
 	exhibit_spot.light_energy=10.
 	torch.light_energy=15.
 	torch.spot_angle=30.
 	torch.spot_angle_attenuation=3.45
-	env.volumetric_fog_density=.017
+	env.volumetric_fog_density=.0113
+	night_optics(true)
 	sky_shader.set_shader_parameter("blackout",1.)
 	wet.set_shader_parameter("blackout",1.)
 
@@ -431,6 +575,7 @@ func leave_blackout():
 	wet.set_shader_parameter("blackout",0.)
 	exhibit_spot.light_energy=24.
 	env.tonemap_exposure=1.
+	night_optics(false)
 
 func can_see_driver()->bool:
 	var delta:=case_pos-cam.global_position
@@ -458,8 +603,10 @@ func _ready():
 	for n in [future,past,bright,sun,body]: add_child(n)
 	import_browser_atrium()
 	setup_weather()
+	setup_mist()
 	assemble_cart()
 	setup_torch()
+	setup_reflections()
 	grow(Vector3(23.86,.7,-13.1),2.85,self)
 	grow(Vector3(22.8,.12,-10.65),1.6,future)
 	grow(Vector3(19.86,.2,-12.1),2.1,future)
@@ -553,11 +700,14 @@ func update_lamps():
 func _process(dt):
 	elapsed+=dt
 	if blackout:
+		update_mist(dt)
+		sync_pool()
+		sky_shader.set_shader_parameter("sky_time",40.+elapsed)
 		rig.update_rig(dt,self)
-		torch.light_energy=clampf(2.6+minf(cam.global_position.distance_to(Vector3(2,1.45,-7)),cam.global_position.distance_to(case_pos))*2.,6.,18.)
+		torch.light_energy=clampf(2.3+minf(cam.global_position.distance_to(Vector3(2,1.45,-7)),cam.global_position.distance_to(case_pos))*1.72,5.4,14.4)
 		wet.set_shader_parameter("cable_live",.18 if restored else 1. if recovered else 0.)
 	wet.set_shader_parameter("seconds",elapsed)
-	for i in fog_patches.size():
+	for i in (0 if blackout else fog_patches.size()):
 		var f:=fog_patches[i]
 		var advect:=.35 if breeze else .06
 		f.position=Vector3(24.-fmod(i*2.7+elapsed*advect,14.),.12,-2.1-1.42*i+sin(i+elapsed*.5))
@@ -578,6 +728,7 @@ func repair():
 	restored=true
 	bright.show()
 	update_lamps()
+	if blackout:work_spill.visible=true
 
 func _unhandled_input(e):
 	if e.is_action_pressed("ui_cancel"): Input.mouse_mode=Input.MOUSE_MODE_VISIBLE

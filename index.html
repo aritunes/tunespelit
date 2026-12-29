@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111313">
-<meta name="description" content="Play HopeTest v0.13.3. Explore the campus in two eras or take a flashlight into the flooded atrium during Blackout.">
+<meta name="description" content="Play HopeTest v0.13.4. Explore the campus in two eras or take a flashlight into the flooded atrium during Blackout.">
 <title>AriTunes Playlab · HopeTest</title>
 <link rel="stylesheet" href="launcher.css">
 <style>
@@ -24,26 +24,44 @@ dialog [hidden]{display:none}.filmbar{display:flex;align-items:center;justify-co
 .compare b{position:absolute;top:5%;left:3%;font:600 14px monospace;padding:7px 12px;background:#111b}.compare b+b{left:auto;right:3%}
 @media(max-width:600px){.filmbar strong{display:none}.compare b{font-size:11px;padding:4px 7px}.filmbar button{font-size:12px;padding:4px 1px}.filmbar{padding:9px 10px;gap:4px}.actions{gap:7px}.play,.secondary{padding:10px 9px}}
 .citadel{margin:22px 0 0;padding:clamp(18px,3vw,40px);border:1px solid #f4c59754;background:linear-gradient(115deg,#273334,#161919);display:grid;grid-template-columns:1fr auto;align-items:center;gap:20px}.citadel h2{font-size:clamp(26px,3.8vw,48px);letter-spacing:-.04em;margin:0}.citadel p{max-width:62ch;line-height:1.55}.citadel small{color:#e2c29f}.citadel details{grid-column:1/-1;color:var(--dim);font-size:14px}.citadel summary{cursor:pointer}.citadel details a{text-decoration:underline;color:var(--accent)}@media(max-width:850px){.citadel{grid-template-columns:1fr}}
+.sources{display:flex;gap:3px;border:1px solid #ffffff24;border-radius:7px;padding:3px}
+.sources button{border-radius:4px;padding-inline:12px}
+.sources button[aria-pressed=true]{background:var(--accent);color:#171410}
+@media(max-width:600px){
+  .filmbar{display:grid;grid-template-columns:repeat(3,1fr)}
+  .sources{grid-column:span 2}.sources button{flex:1}
+  #exitFilm{grid-row:1;grid-column:3}
+}
 </style>
 </head>
 <body>
 <header class="bar"><a class="brand" href="./" aria-label="AriTunes Playlab home"><span class="mark" aria-hidden="true">A</span><span>ARITUNES<small>PLAYLAB</small></span></a><span class="status"><i></i> BROWSER BUILDS</span></header>
 <main id="hope">
 <section class="hero" aria-labelledby="name">
-<img class="hero-art" src="assets/hopetest-beam133.jpg" width="1600" height="900" alt="">
+<img class="hero-art" src="assets/hopetest-beam134.jpg" width="1600" height="900" alt="">
 <div class="copy">
 <p class="eyebrow"><span>01</span> &nbsp; FEATURED BUILD</p>
 <h1 id="name">Hope<em>Test</em></h1>
 <p class="subtitle">BLACKOUT</p>
-<p class="summary">Wake the seated robot with your flashlight. Follow its gesture to the missing driver and restore light to the flooded atrium.</p>
+<p class="summary">Cut through the mist with your flashlight. Wake the seated robot, find the driver and bring the flooded atrium back to light.</p>
 <div class="actions">
-<a class="play" href="HopeTest/v0133/"><span aria-hidden="true">▶</span> Play v0.13.3</a>
-<a class="secondary preview" id="watch" href="assets/hopetest-v0133.mp4">Watch gameplay</a>
-<a class="secondary" href="HopeTest/v0133/?q=low">Fast mode</a>
+<a class="play" href="HopeTest/v0134/"><span aria-hidden="true">▶</span> Play v0.13.4</a>
+<a class="secondary preview" id="watch" href="assets/hopetest-v0134.mp4">Watch gameplay</a>
+<a class="secondary" href="HopeTest/v0134/?q=low">Fast mode</a>
 </div>
-<p class="caption">AriTunes v0.13.3 <b>·</b> Based on Sharez HOPE v0.10 by mbace1</p>
+<p class="caption">AriTunes v0.13.4 <b>·</b> Based on Sharez HOPE v0.10 by mbace1</p>
 </div>
 <span class="art-label">IN GAME &nbsp; / &nbsp; WELCOME ATRIUM &nbsp; · &nbsp; 2280</span>
+</section>
+<section id="breakwater" class="citadel" aria-labelledby="breakwater-title" style="background:linear-gradient(90deg,#101a1afa 0%,#101a1ad9 43%,#101a1a57),url('Breakwater73/cover.jpg') center 53%/cover">
+<div><p class="eyebrow">KALLA SOUND &nbsp; / &nbsp; SINGLE PLAYER</p>
+<h2 id="breakwater-title">Breakwater &#8217;73</h2>
+<p>Choose a US or Soviet coastal battery. Lead your shots across the strait and rebuild the perimeter between four assaults.</p>
+<small>5&ndash;10 minutes &nbsp; &middot; &nbsp; Godot 4.8 &nbsp; &middot; &nbsp; WebGL 2</small></div>
+<div class="actions"><a class="play" href="Breakwater73/index.html">Play Breakwater</a></div>
+<details><summary>Controls &amp; offline play</summary>
+<p>Click the middle of the orange gap to seal HQ. Press Space to start. Hold left click to fire. R turns a piece, Q skips it and Z undoes a placement. Press Esc to pause.</p>
+<a download="Breakwater-73.html" href="Breakwater73/index.html">Download for offline play</a></details>
 </section>
 <section class="citadel" aria-labelledby="citadel-title">
 <div><p class="eyebrow">COASTAL CITADEL &nbsp; / &nbsp; v0.14</p>
@@ -55,50 +73,63 @@ dialog [hidden]{display:none}.filmbar{display:flex;align-items:center;justify-co
 <a download="First-Light.html" href="Citadel/first-light/index.html">Download the game</a> &nbsp; · &nbsp; <a href="https://github.com/aritunes/tunespelit/blob/main/Citadel/Music.md">Music guide</a></details>
 </section>
 <section class="catalog" aria-labelledby="catalog">
-<div class="section-title"><h2 id="catalog">Game library</h2><span>08 BUILDS</span></div>
+<div class="section-title"><h2 id="catalog">Game library</h2><span>10 BUILDS</span></div>
 <div class="library">
+<a class="entry" href="Breakwater73/index.html">
+<img src="Breakwater73/cover.jpg" width="1672" height="941" alt="">
+<div><span>10 / COASTAL DEFENSE</span><strong>Breakwater &#8217;73</strong><small>Hold the causeway through four assaults &middot; Solo tactics</small></div><b aria-hidden="true">&#8599;</b>
+</a>
+<a class="entry" href="HopeTest/v0134/">
+<img src="assets/hopetest-beam134.jpg" width="1600" height="900" alt="">
+<div><span>01 / FEATURED</span><strong>HopeTest v0.13.4</strong><small>Choose Blackout · F to scan with the flashlight, E to take the driver, hold E to repair</small></div><b aria-hidden="true">↗</b>
+</a>
 <a class="entry" href="HopeTest/v0133/">
 <img src="assets/hopetest-beam133.jpg" width="1600" height="900" alt="">
-<div><span>01 / FEATURED</span><strong>HopeTest v0.13.3</strong><small>Choose Blackout · F to scan with the flashlight, E to take the driver, hold E to repair</small></div><b aria-hidden="true">↗</b>
+<div><span>02 / PREVIOUS BUILD</span><strong>HopeTest v0.13.3</strong><small>Blackout · Windblown ivy, falling glass and the robot at reception</small></div><b aria-hidden="true">↗</b>
 </a>
 <a class="entry" href="HopeTest/v0132/">
 <img src="assets/hopetest-beam132.jpg" width="1600" height="900" alt="">
-<div><span>02 / PREVIOUS BUILD</span><strong>HopeTest v0.13.2</strong><small>Blackout · Animated driver case, worn equipment and a working floodlight</small></div><b aria-hidden="true">↗</b>
+<div><span>03 / ARCHIVE</span><strong>HopeTest v0.13.2</strong><small>Blackout · Animated driver case, worn equipment and a working floodlight</small></div><b aria-hidden="true">↗</b>
 </a>
 <a class="entry" href="HopeTest/v0131/">
 <img src="assets/hopetest-beam131.jpg" width="1600" height="900" alt="">
-<div><span>03 / ARCHIVE</span><strong>HopeTest v0.13.1</strong><small>Blackout · Moonlight, wet reflections and a handheld scanner</small></div><b aria-hidden="true">↗</b>
+<div><span>04 / ARCHIVE</span><strong>HopeTest v0.13.1</strong><small>Blackout · Moonlight, wet reflections and a handheld scanner</small></div><b aria-hidden="true">↗</b>
 </a>
 <a class="entry" href="HopeTest/v013/">
 <img src="assets/hopetest-beam13.jpg" width="1280" height="720" alt="">
-<div><span>04 / ARCHIVE</span><strong>HopeTest v0.13</strong><small>Original Blackout mission · Flashlight and work light repair</small></div><b aria-hidden="true">↗</b>
+<div><span>05 / ARCHIVE</span><strong>HopeTest v0.13</strong><small>Original Blackout mission · Flashlight and work light repair</small></div><b aria-hidden="true">↗</b>
 </a>
 <a class="entry" href="HopeTest/v012/">
 <img src="assets/hopetest-rain12.jpg" width="1920" height="1080" alt="">
-<div><span>05 / ARCHIVE</span><strong>HopeTest v0.12</strong><small>Explore both eras · Move the cart through water, control the draft and restore light</small></div><b aria-hidden="true">↗</b>
+<div><span>06 / ARCHIVE</span><strong>HopeTest v0.12</strong><small>Explore both eras · Move the cart through water, control the draft and restore light</small></div><b aria-hidden="true">↗</b>
 </a>
 <a class="entry" href="HopeTest/v011/">
 <img src="assets/hopetest-storm.jpg" width="1920" height="1080" alt="">
-<div><span>06 / ARCHIVE</span><strong>HopeTest v0.11</strong><small>Storm in the atrium · Volumetric mist and interactive puddles</small></div>
+<div><span>07 / ARCHIVE</span><strong>HopeTest v0.11</strong><small>Storm in the atrium · Volumetric mist and interactive puddles</small></div>
 <b aria-hidden="true">↗</b>
 </a>
 <a class="entry" href="HopeTest/HOPE.html?build=010">
 <img src="assets/hopetest-atrium.jpg" width="1920" height="1080" alt="">
-<div><span>07 / ORIGINAL RELEASE</span><strong>HopeTest</strong><small>HOPE v0.10 · AriTunes edition · based on Sharez by mbace1</small></div>
+<div><span>08 / ORIGINAL RELEASE</span><strong>HopeTest</strong><small>HOPE v0.10 · AriTunes edition · based on Sharez by mbace1</small></div>
 <b aria-hidden="true">↗</b>
 </a>
 
 <a class="entry" href="hope/prototype/index.html">
 <img src="assets/hope-landing.webp" width="420" height="236" alt="">
-<div><span>08 / EARLY PROTOTYPE</span><strong>HOPE 2060: First Light</strong><small>The original AriTunes prototype · v0.1</small></div>
+<div><span>09 / EARLY PROTOTYPE</span><strong>HOPE 2060: First Light</strong><small>The original AriTunes prototype · v0.1</small></div>
 <b aria-hidden="true">↗</b>
 </a>
 </div>
 </section>
 </main><footer><span>ARITUNES PLAYLAB</span><span>Made for playtesting</span></footer>
 <dialog id="film" aria-label="Blackout, in-game footage">
- <div class="filmbar"><strong>BLACKOUT &nbsp; / &nbsp; 27 s</strong><button id="versions">Before / after</button><button id="switchView">Flashlight</button><button id="eras">Eras</button><button id="exitFilm">Close ×</button></div>
- <video id="reel" muted controls playsinline preload="none" poster="assets/hopetest-beam133.jpg" aria-label="Silent continuous in-game recording. A damaged frame gives way. A seated robot points to a striped case in the flooded atrium. The player follows an amber cable and repairs the light." src="assets/hopetest-v0133.mp4"></video>
+ <div class="filmbar"><strong>BLACKOUT &nbsp; / &nbsp; 27 s</strong>
+ <div class="sources" role="group" aria-label="Gameplay recording">
+  <button id="browserFilm" aria-pressed="true">Browser Max</button>
+  <button id="godotFilm" aria-pressed="false">Godot</button>
+ </div>
+ <button id="versions">Before / after</button><button id="switchView">Flashlight</button><button id="eras">Eras</button><button id="exitFilm">Close ×</button></div>
+ <video id="reel" muted controls playsinline preload="none" poster="assets/hopetest-beam134.jpg" aria-label="Silent continuous in-game recording. A damaged frame gives way. A seated robot points to a striped case in the flooded atrium. The player follows an amber cable and repairs the light." src="assets/hopetest-v0134.mp4"></video>
  <div class="compare" hidden>
    <img src="assets/hopetest-rain12.jpg" alt="The flooded hall in 2280">
    <img src="assets/hopetest-sunset12.jpg" alt="The same view in 2060">
@@ -109,10 +140,27 @@ dialog [hidden]{display:none}.filmbar{display:flex;align-items:center;justify-co
 <script>
 const film=document.querySelector('#film'),reel=film.querySelector('video'),pair=film.querySelector('.compare'),toggle=film.querySelector('#switchView');
 const eras=film.querySelector('#eras'),versions=film.querySelector('#versions');
-let view='video';
+let view='video',nativeFilm=false;
+const webButton=film.querySelector('#browserFilm'),godotButton=film.querySelector('#godotFilm');
+const poster=reel.poster,webClip=reel.getAttribute('src');
+function recording(native){
+  if(native!==nativeFilm){
+    const t=reel.ended?0:Math.min(reel.currentTime,26.95);
+    reel.pause();
+    nativeFilm=native;
+    if(native)reel.removeAttribute('poster');else reel.poster=poster;
+    reel.onloadedmetadata=()=>{if(film.open && t>0)reel.currentTime=t};
+    reel.src=native?'assets/hopetest-godot-v0134.mp4':webClip;
+  }
+  viewMode('video');
+}
+webButton.onclick=()=>recording(false);
+godotButton.onclick=()=>recording(true);
 function viewMode(mode){
   view=mode;
   const on=mode==='video';
+  webButton.setAttribute('aria-pressed',String(on&&!nativeFilm));
+  godotButton.setAttribute('aria-pressed',String(on&&nativeFilm));
   reel.hidden=!on;pair.hidden=on;
   versions.textContent=mode==='builds'?'Gameplay':'Before / after';
   toggle.textContent=mode==='beam'?'Gameplay':'Flashlight';
@@ -120,8 +168,8 @@ function viewMode(mode){
   if(on){reel.play().catch(()=>{});return}
   reel.pause();
   const light=mode==='beam',builds=mode==='builds';
-  const labels=builds?['v0.13.2','v0.13.3']:light?['Off','On']:['2060','2280'];
-  const files=builds?['beam132','beam133']:light?['dark133','beam133']:['sunset12','rain12'];
+  const labels=builds?['v0.13.3','v0.13.4']:light?['Off','On']:['2060','2280'];
+  const files=builds?['beam133','beam134']:light?['dark134','beam134']:['sunset12','rain12'];
   const images=pair.querySelectorAll('img');
   pair.querySelectorAll('b').forEach((el,i)=>{
     el.textContent=labels[i];
@@ -135,13 +183,13 @@ function viewMode(mode){
 }
 document.querySelector('#watch').onclick=e=>{
   if(!film.showModal||e.ctrlKey||e.metaKey||e.shiftKey)return;
-  e.preventDefault();film.showModal();viewMode('video');
+  e.preventDefault();film.showModal();recording(false);
 };
 pair.querySelector('input').oninput=e=>pair.style.setProperty('--p',e.target.value+'%');
 versions.onclick=()=>viewMode(view==='builds'?'video':'builds');
 toggle.onclick=()=>viewMode(view==='beam'?'video':'beam');
 eras.onclick=()=>viewMode(view==='eras'?'video':'eras');
 document.querySelector('#exitFilm').onclick=()=>film.close();
-film.onclose=()=>{reel.pause();reel.currentTime=0};
+film.onclose=()=>{reel.pause();reel.onloadedmetadata=null;reel.currentTime=0};
 </script>
 </body></html>

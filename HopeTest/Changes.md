@@ -1,5 +1,9 @@
 # HopeTest · AriTunes edition
 
+## AriTunes v0.13.4 · Blackout
+
+The flashlight casts shadows into moving sea mist. Moonlight splits through the broken bay, puddles soften reflected objects with roughness and rain, and the repaired work light throws warm light back onto nearby surfaces. Max adds diffuse colour transfer from nearby visible surfaces. The low preset skips the mirror and fog passes. Save keys and the repair route are unchanged.
+
 ## AriTunes v0.13.3 · Blackout
 
 In 2280 a broken lintel swings down, shedding glass into the flooded atrium. Shine the flashlight on the seated exhibit for a short diagnostic gesture toward reception. The gesture is optional. The repair uses the original scanner, driver, cable and work light.
