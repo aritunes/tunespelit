@@ -1,3 +1,4 @@
+import {finish as machineFinish} from './machine-finish.js';
 import * as T from 'three';
 import { inflateSync } from 'three/addons/libs/fflate.module.js';
 import packed from './assets/wheel.bin';
@@ -35,6 +36,8 @@ function unpack() {
 // Call after gallery() finishes batching. The legacy blade must be excluded from batch().
 export function wheelService(rotor, blade, surfaces) {
   const geo = unpack();
+  for(const key of ['rotor','housing','silt','paddle','socket','drive','intake','slide','crank'])
+    if(!geo[key])throw Error('Missing hydro geometry '+key);
   function attach(id, geometry, parent, metalness) {
     const m = new T.MeshStandardMaterial({vertexColors:true,metalness,roughness:.43});
     const mesh = new T.Mesh(geometry,m);
@@ -44,7 +47,7 @@ export function wheelService(rotor, blade, surfaces) {
     return mesh;
   }
   // Leave the original meshes in place for fallback builds.
-  for (const child of rotor.children) child.visible = false;
+  const legacy = [...rotor.children];
   const wheel = attach('rotor',geo.rotor,rotor,.26);
   const fixed = new T.Group();
   fixed.position.copy(rotor.position);
@@ -82,27 +85,11 @@ export function wheelService(rotor, blade, surfaces) {
   }
   spare.material.bumpMap = paddle.material.bumpMap;
   spare.material.bumpScale = .002;
-  // Each object uses local UVs so the patina rotates with the wood.
-  const wear = {value:0};
-  if (surfaces) for (const mesh of [wheel,drive,housing,intake,paddle,spare]) {
-    const m = mesh.material;
-    m.map = m.bumpMap;
-    m.onBeforeCompile = shader => {
-      shader.uniforms.uPatina = wear;
-      shader.uniforms.uOxide = {value:surfaces.rust.map};
-      shader.fragmentShader = 'uniform float uPatina; uniform sampler2D uOxide;\n'+
-        shader.fragmentShader.replace('#include <map_fragment>', `
-          vec3 grain = texture2D(map, vMapUv).rgb;
-          vec3 oxide = texture2D(uOxide, vMapUv * .67).rgb;
-          float grit = dot(grain,vec3(.3,.55,.15));
-          float stain = smoothstep(.08,.38,oxide.r+.22*grit);
-          diffuseColor.rgb *= clamp(.52+grit*2.35,.56,1.52);
-          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.36,.31,.23),.19*uPatina*stain);
-          diffuseColor.rgb = mix(diffuseColor.rgb,oxide*vec3(.9,.76,.58),
-                                 max(0.,uPatina-1.)*smoothstep(.20,.82,stain)*.75);
-        `);
-    };
+  const wear={value:0};
+  if(surfaces) for(const mesh of [wheel,drive,housing,paddle,spare,socket,intake,slide,crank]){
+    machineFinish(mesh.material,surfaces,wear,mesh===wheel||mesh===paddle||mesh===spare);
   }
+  for(const child of legacy)child.visible=false;
   let previous;
   return (h,future) => {
     crank.rotation.x = h.closed ? Math.PI/2 : 0;
@@ -118,9 +105,9 @@ export function wheelService(rotor, blade, surfaces) {
     if (finish===previous) return;
     previous = finish;
     if (surfaces) wear.value = finish;
-    wheel.material.color.setHex([0xffffff,0xc0ad94,0xb48461][finish]);
+    wheel.material.color.setHex([0xffffff,0xb0a796,0xa38970][finish]);
     wheel.material.roughness = [.41,.82,.29][finish];
-    housing.material.color.setHex([0xffffff,0xceb997,0xc96a39][finish]);
+    housing.material.color.setHex([0xffffff,0xceb997,0xb48b6a][finish]);
     housing.material.roughness = [.37,.73,.23][finish];
     for (const part of [drive,intake,slide,crank]) {
       part.material.color.setHex([0xffffff,0xcac0a6,0xc28055][finish]);
@@ -128,6 +115,6 @@ export function wheelService(rotor, blade, surfaces) {
     }
     socket.material.color.setHex([0xffffff,0xffe6bc,0xd78d5a][finish]);
     // Matched safety paint stays legible in the unpowered gallery.
-    for (const mesh of [spare,paddle]) mesh.material.emissive.setHex(future?0x351900:0x000000);
+    for (const mesh of [spare,paddle]) mesh.material.emissive.setHex(future?0x231405:0x000000);
   };
 }

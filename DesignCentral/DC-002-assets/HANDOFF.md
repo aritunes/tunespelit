@@ -1,59 +1,41 @@
-# Micro Hydro · DC-002 asset handoff
+# DC-002 · Micro Hydro machinery and environment
 
-For Browser on PR #2. The adapter is opt-in. No HTML, gameplay, saves or interactions change in the asset commit. Use the existing Three.js and esbuild dependencies. The standalone GLB is optional for inspection. The game uses the smaller offline pack.
+Browser integration package for Citadel First Light. The playable page stays unchanged until Browser applies the scene patch and rebuilds. This replaces the earlier manual wheel instructions.
 
-## Integrate from Citadel
+## Apply from the repository root
 
-1. In src/gallery.js batch(group), skip child === blades[2] before merging. Do so even in fallback mode. The service blade must remain attached. Keep other moving accessories out of this batch.
-2. In src/hydro-scene.js import { wheelService } from './wheel-service.js'. Immediately after the gallery(...) call, initialize once with the following code. The adapter hides the original rotor children, so attach any new accessories afterwards. Keep the existing root, axle, bearings, gallery pipes, drum, glass, grate, debris and spill.
-
-```js
-let service;
-try {
-  service = wheelService(rotor, blades[2], S);
-  valve.visible = handle.visible = false;
-} catch (error) {
-  console.warn('Using procedural hydro wheel', error);
-}
+```sh
+git apply --check DesignCentral/DC-002-assets/gallery.patch
+git apply DesignCentral/DC-002-assets/gallery.patch
+cd Citadel
+node test/wheel.mjs
+node test/alternator.mjs
+npm test
+npm run build
 ```
 
-3. Replace only the blades[2].visible assignment in tick. Keep the exposed debris logic independent. For a build without the asset files, omit the import and initialization and use the fallback alone.
+The patch targets PR #2 at f2a2a46. If the scene has changed, reconcile the four file sections with current Browser work before applying. Keep the existing rules, camera, interaction sites, save keys and local power logic.
 
-```js
-if (service) service(h, future);
-else blades[2].visible = !future || repaired;
-```
+- **assets.js** loads the generated creek backdrop with the existing offline WebP assets.
+- **citadel.js** clears granite from the diversion sightline and grounds the stones at the glazing.
+- **gallery.js** mounts the alternator and the gallery environment. Keep blade 2 out of batch(rotor), including on the fallback path. Keep glass and moving parts separate.
+- **hydro-scene.js** attaches the service assembly after batching and calls it during the existing tick. The original rotor and valve remain available if unpacking fails. A build without the asset files should use the previous scene without the patch.
 
-4. A granite block obscures the gate on the reference build. In the 105-rock granite abutment loop of src/citadel.js immediately after m.scale.y=1.65, the following local preview change cleared the crank without changing the creek, controls or random sequence.
+## Geometry and rendering
 
-```js
-if (Math.abs(y-11)<9) {
-  const b = new T.Box3().setFromObject(m,true);
-  if (b.min.z < -9 && b.max.z > -13 && b.min.x < 68.7)
-    m.position.x += 68.7-b.min.x;
-}
-```
+The existing L1 plan centre is (55, 7, 1.4) in metres. The rotor spins about local X and inherits the existing (1, .84, .84) scale once. Outer diameter is 1.799 m. The protected spare shares the paddle mesh. Static clips and bearing stay fixed. The gate is offset (13, -.06, -4) from the axle in Three coordinates. No new collision.
 
-## Dimensions and budget
-
-Metres, Y up, local X axle, negative X service face. Wheel centre (55,7,1.4) in L1 plan coordinates. Reuse the existing rotor scale (1,.84,.84) once. Outside diameter 1.799 m. The gate is fixed relative to the axle at (13,-.06,-4) in Three local coordinates. No new collision. The stopped service slot is at the upper left viewed from the aisle.
-
-| Geometry | Unique triangles |
+| Component | Browser cost |
 | --- | ---: |
-| Rotor | 7340 |
-| Bearing cover and clips | 1976 |
-| Paddle shared by spare and installed mesh | 668 |
-| Socket | 348 |
-| Silt | 700 |
-| Drive, cover, grate and spill lip | 1796 |
-| Intake | 1264 |
-| Slide | 120 |
-| Crank | 604 |
+| Wheel, service, drive and gate pack | 14,884 unique triangles, 131,133 bytes |
+| Alternator and two gears | 7,992 triangles |
+| Creek backdrop | 567,716 bytes |
+| Optional GLB for inspection | 1,110,864 bytes |
 
-14,816 unique triangles. At most nine visible asset meshes per main pass, before culling and shadows. 130,706 bytes of raw-deflate pack. Browser adapter uses signed quantized positions, normalized normals and vertex colour, indexed geometry and existing oak, metal and rust scans. Zero extra image bytes. Dry dust and wet oxide follow preservation independently of current gate position. GLB interchange geometry includes all variants, including silt and both paddle placements. Use the adapter for runtime visibility and materials.
+The GLB contains the mechanical meshes and all alternative parts together. The game uses wheel.bin and builds the generator in Three. Glass, pipes, screen, shaders, planting and architectural surroundings are supplied by the scene modules. The generator has a 48-tooth gear and 16-tooth follower. Oak grain and metal patina use existing scans. The window view uses an original generated panorama. Wet reflections are approximate. These counts exclude architecture, vegetation, water, shadows and the rest of the scene.
 
-## Verify
+## Browser review
 
-Run `node test/wheel.mjs`, `npm test`, then `npm run build` after integration. Check from L1 (52.5,7) looking down the axle without prompts. Compare the clipped spare and vacant slot with the same view after fitting. Also check the exposed socket, persistent staining and empty clips. Local preview used the existing test hook `__sky.look(7,-22,0,-Math.PI/2,-.08)`. For the oblique gallery view use `__sky.look(5.3,-21.7,0,-1.03,-.12)`.
+Check the whole assembly with the existing test hook `__sky.look(5.04,-21.54,0,-1.091,-.08)`. For the generator use `__sky.look(4.62,-22.77,0,-1.08,-.28)`. For the service slot use `__sky.look(7,-22,0,-Math.PI/2,-.08)`. Hide HUD and wayfinding for comparisons.
 
-Browser owns final integration, procedural fallback, generator response, world wear trail, four DC-003 route/Continue runs and hardware performance. Keep the draft open until these pass. Native follows the merged browser revision.
+The meter reads existing state only. It displays 5 W during operating flow, 0 W with the Founder gate closed and a dark cracked screen on the stalled return. It does not award power. Browser owns the final output check and any timing or feedback changes in DC-003. Verify the four route and Continue combinations, both repairs, grate clearance, return to flow, lamp and recording before merge. Check nearby viewpoints and profile on hardware. No native promotion until the browser revision merges.
