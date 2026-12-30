@@ -479,6 +479,63 @@ header .flagline:last-child{justify-content:flex-end}
 }
 #table.atTitle .shade{backdrop-filter:blur(8px)}
 #pop .multi .plain{min-height:2.4em}
+/* Damage previews, turn timer and after-action report */
+#rail{gap:.65em}
+#cue .emphasis{color:#ffdc91;font-weight:650}
+#rail #clock{font:1.04em/1.1 Command;letter-spacing:.07em;color:#a6eaff;min-width:3.85em;padding:.22em .4em .34em;text-align:center;border-radius:.2em;background:linear-gradient(to right,#73c6df var(--remaining),#345362 var(--remaining)) bottom/100% 3px no-repeat,#08151d}
+#rail #clock.urgent{color:#ffad84;background:linear-gradient(to right,#ff7957 var(--remaining),#694138 var(--remaining)) bottom/100% 3px no-repeat,#371b15}
+#pop #timed{font:1em Command;background:#132832;border:1px solid #977b57;border-radius:.2em;color:var(--paper);height:auto;width:auto;margin-left:auto;padding:.45em .9em}
+.score.critical{background:#762f24;color:#ffddbe}
+.score.critical b{color:#ffdf91}
+#board .tile.teach{background:#f9c24847}
+#board .hp .forecast{background:#ff602e;box-shadow:0 0 6px #ff5f20;outline:1px solid #ffe4ab}
+.order[data-id=sweep] .picture:before,.orderChip[data-id=sweep] .picture:before{filter:hue-rotate(317deg) saturate(.72);transform:scaleX(-1)}
+.order[data-id=sweep] .picture:after{background:repeating-radial-gradient(circle at center,transparent 0 13%,#9ef7d891 13% 14%,transparent 14% 25%),conic-gradient(transparent 295deg,#61dcb378 358deg,transparent 359deg)}
+[data-id=barrage] .picture:before{filter:saturate(1.38);transform:rotate(-17deg) scale(1.34)}
+[data-id=strike] .picture:before{filter:sepia(.52) saturate(1.66);transform:scaleX(-1)}
+#fx .cloud{width:clamp(150px,33%,820px);filter:drop-shadow(0 0 24px #ffb25296);z-index:4}
+#fx.nuclear .wave.echo{width:63%;border-width:5px;border-color:#ffc98373}
+#fx .wave.secondary{width:10%;border-color:#ffad56}
+#fx .secondaryFire{margin-left:1.6%;margin-top:-1.1%;filter:brightness(1.5)}
+#fx .ash{background:radial-gradient(closest-side,#221b18dc,#483c32a4,transparent);animation:riseAsh 2.45s both}
+@keyframes riseAsh{from{opacity:0;transform:translate(-50%,-50%) scale(.25)}22%{opacity:1}to{opacity:0;transform:translate(calc(-50% + var(--drift)),-152%) scale(1.45)}}
+#fx .spark{width:.18em;height:.52em;opacity:0;border-radius:33%;background:#ffde86;box-shadow:0 0 .4em #ff881c,0 0 .24em #ff351c;z-index:5}
+#fx .spark.chunk{width:.4em;height:.49em;background:#443429;box-shadow:0 1px 3px #010203;outline:1px solid #fd984fa6}
+#fx .damageTag{aspect-ratio:auto;white-space:nowrap;z-index:6;background:#142029ea;border:1px solid #ffbc83;color:#ffe1b3;padding:.13em .48em;border-radius:.2em;box-shadow:0 3px 9px #0e0b0a7d;font:1em Command;letter-spacing:.025em;text-transform:uppercase;animation:damageRise 1.65s both}
+#fx .damageTag.fatal{color:#fff3d4;background:#892c16ef}
+@keyframes damageRise{0%{opacity:0;transform:translate(-50%,10%) scale(.75)}16%,78%{opacity:1;transform:translate(-50%,-75%)}100%{opacity:0;transform:translate(-50%,-145%)}}
+.tally{margin:1em 0;display:grid;gap:2px}
+.tally>div{display:grid;grid-template-columns:2fr 1fr 1fr;gap:.45em;padding:.37em .65em;align-items:center;background:#7392a119;font-size:.94em}
+.tally b{font:1.16em Command;text-align:right}
+.tally>div:first-child,.tally>div:nth-child(2){color:var(--gold);background:#d396461c}
+#pop .lastHits{max-height:14dvh;overflow:auto}
+#budget.teach{outline-offset:0}
+#hand .order[data-id=barrage] .desc,#hand .order[data-id=nuke] .desc{font-size:.77em}
+#eventCards:has(.eventCard:nth-child(5)){gap:.5em}
+#eventCards:has(.eventCard:nth-child(5)) .eventCard{--cw:10vw;--ch:13.9vw}
+@media (orientation:portrait){
+ #rail{gap:.38em}
+ #rail #cue{min-width:45%;flex-basis:45%}
+ #rail #who{font-size:.85em}
+ #rail #confirm:not([hidden])~#cancel{margin-right:0}
+ #rail:has(#confirm:not([hidden])) #cue{flex-basis:100%;order:1}
+ #rail #confirm{margin-left:auto}
+ #hand .order[data-id=barrage] .desc,#hand .order[data-id=nuke] .desc{font-size:.92em}
+ #eventCards:has(.eventCard:nth-child(5)) .eventCard{--cw:17vw;--ch:26vw;font-size:2vw}
+ .tally>div{padding:.32em}
+ #pop .multi{gap:.52em}
+}
+#board .tile.known.priority:not(.mark,.splash) .ring{stroke:#ffca68;stroke-width:3;stroke-opacity:1;stroke-dasharray:7 4}
+#board .tile.priority .badge{display:block;color:#ffe08b}
+#fx .heat{width:60%;border-radius:50%;background:radial-gradient(closest-side,#ffc36430,transparent 58%,#ffb56649 63%,transparent 77%);mix-blend-mode:screen;animation:shock 1.65s both}
+#clock.teach{outline-offset:0}
+@media (orientation:portrait){
+ #table.guiding #board{height:calc(84% - 7.5em)}
+ #coach #advice{line-height:1.21}
+ #coach{min-height:7em}
+ #fx .damageTag{font-size:.77em;padding:.2em}
+ #pop .lastHits{max-height:17dvh}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#fx{display:none}}
 </style>
 </head>
@@ -502,11 +559,11 @@ header .flagline:last-child{justify-content:flex-end}
  <div class="edition">AriTunes <span>◆</span> <b id="edition"></b></div>
 </section>
 <header>
-  <div class="flagline us"><span class="flag"></span><strong id="myFlag">USA</strong><span class="score"><b id="usVp"></b> VP</span></div>
+  <div class="flagline us"><span class="flag"></span><strong id="myFlag">USA</strong><span class="score"><b id="usVp"></b> LEFT</span></div>
   <div class="round"><small>ROUND</small><strong id="round">01</strong></div>
   <nav aria-label="Battlefield"><button id="homeTab" data-side="home"><svg viewBox="0 0 24 24"><path d="M4 3l8 3 8-3v10q-1 5-8 9-7-4-8-9z"/><path d="M8 12h8m-4-4v8"/></svg>Home Base</button><button id="enemyTab" data-side="enemy"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 0v7m0 10v7M0 12h7m10 0h7"/><circle cx="12" cy="12" r="1"/></svg>Enemy Base</button></nav>
   <div class="def"><div>DEFCON <b id="level"></b></div><div id="lamps"></div><small id="phase"></small></div>
-  <div class="flagline su"><div id="theirCards" aria-label="Enemy hand"></div><span class="score"><b id="suVp"></b> VP</span><strong id="theirFlag">USSR</strong><span class="flag"></span></div>
+  <div class="flagline su"><div id="theirCards" aria-label="Enemy hand"></div><span class="score"><b id="suVp"></b> LEFT</span><strong id="theirFlag">USSR</strong><span class="flag"></span></div>
 </header>
 <div id="view">
  <div id="sitrep" role="group" aria-label="Battlefield reports">
@@ -530,7 +587,7 @@ header .flagline:last-child{justify-content:flex-end}
  <button class="tool" id="history" aria-label="Action history"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 0 5m9-9v6l4 2"/></svg></button>
 </section>
 </div>
-<div id="rail"><span id="who"></span><span id="cue" role="status" aria-live="polite"></span><button id="confirm" hidden></button><button id="cancel" hidden>Cancel</button></div>
+<div id="rail"><span id="who"></span><span id="clock" role="timer" aria-label="Time left"></span><span id="cue" role="status" aria-live="polite"></span><button id="confirm" hidden></button><button id="cancel" hidden>Cancel</button></div>
 <section id="console" aria-label="Your cards and cannon">
  <div id="battery">
   <button id="gun" aria-label="Aim a free standard shot"><span class="barrel"><i id="gunPower">1</i></span><b id="aim">AIM</b></button>
@@ -563,15 +620,18 @@ const TableRules = (() => {
     move:card("Move",1,2,"home","Move a brigade 1 tile."),
     repair:card("Repair",2,3,"home","Restore 1 HP."),
     aerial:card("Aerial Recon",3,4,"enemy","Reveal 3 adjacent tiles."),
-    nuke:card("Nuclear Shell",7,5,"enemy","Destroy center. Hit neighbors for 1.","shot"),
-    supply:card("Resupply",2,6,"hand","Draw up to 2 cards."),
+    sweep:card("Radar Sweep",4,0,"enemy","Scout 5 nearby tiles."),
+    barrage:card("Barrage",5,1,"enemy","2 to center. 1 to two nearby.","shot"),
+    strike:card("Air Strike",6,4,"enemy","Hit 3 in a row for 2 each.","shot"),
+    nuke:card("Nuclear Shell",7,5,"enemy","Destroy center. 2 to neighbors.","shot"),
+    supply:card("Resupply",2,6,"hand","Replace two costly orders."),
     armor:card("Armor",2,7,"home","Give 1 brigade +1 armor."),
-    spot:card("Spotter",2,8,"hand","+1 VP if your shot deals damage."),
+    spot:card("Spotter",2,8,"hand","+1 Power to your direct hit."),
     backup:card("Backup HQ",3,7,"home","Restore command on an open tile."),
     basic:card("Standard Shell",0,-1,"enemy","Deal 1 damage.","shot")
   };
   const names=["Command Center","Fire Control","Armored Brigade","Infantry Brigade","Supply Convoy","Hangars","Fuel Depot","Bunker","Backup HQ"];
-  const hp=[3,3,2,1,1,2,2,3,1], vp=[3,2,2,1,1,1,1,1,0];
+  const hp=[4,4,4,2,1,3,3,4,2], priorityValue=[3,2,2,1,1,1,1,1,0];
   const tiles=Array.from({length:32},(_,i)=>{
     const row=Math.floor(i/8),col=i%8;
     return {i,row,col,key:'ABCD'[row]+(1+col),x:2*col+Number(row===1||row===2),y:[0,29,69,98][row]};
@@ -581,8 +641,19 @@ const TableRules = (() => {
     return (dx===2&&dy===0)||(dx===1&&dy===29)||(dx===0&&dy===40)
   }).map(u=>u.i));
   const neighbors=i=>near[i];
+  const ids=tiles.map(t=>t.i);
+  const nearest=ids.map(i=>ids.filter(j=>j!==i).sort((a,b)=>{
+    const dist=j=>Math.abs(tiles[j].col-tiles[i].col)+Math.abs(tiles[j].row-tiles[i].row);
+    return dist(a)-dist(b)||Math.abs(a-i)-Math.abs(b-i)
+  }));
+  const recon=id=>id==='scan'||id==='aerial'||id==='sweep';
   const area=(id,i)=>{
-    if(id==='aerial')return [i,...near[i].slice().sort((a,b)=>Math.abs(a-i)-Math.abs(b-i)).slice(0,2)];
+    if(id==='sweep')return [i,...nearest[i].slice(0,4)];
+    if(id==='strike'){
+      const left=i-i%8+Math.max(0,Math.min(5,i%8-1));
+      return [i,...[left,left+1,left+2].filter(j=>j!==i)]
+    }
+    if(id==='aerial'||id==='barrage')return [i,...near[i].slice().sort((a,b)=>Math.abs(a-i)-Math.abs(b-i)).slice(0,2)];
     return id==='nuke'?[i,...near[i]]:[i];
   };
   const key=i=>tiles[i].key;
@@ -601,42 +672,73 @@ const TableRules = (() => {
   function shuffle(arr){
     const a=arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a
   }
-  const pack=['scan','repair','move','heavy','aerial','scan','armor','heavy','scan','supply','aerial','move','repair','spot','armor','scan','move','heavy','repair','aerial'];
+  const pack=['scan','repair','move','heavy','aerial','scan','armor','heavy','scan','supply','aerial','move','repair','spot','armor','scan','move','heavy','repair','aerial','sweep','sweep','barrage','barrage','strike','strike','spot','spot','heavy','armor'];
   const has=(b,...types)=>b.some(v=>v?.hp>0&&types.includes(v.t));
-  const nuclearRound=11,lastRound=15,playLimit=2;
-  const budget=round=>round<=10?Math.ceil(round/2):round<=12?7:8;
-  const level=s=>s.ending!==null?1:s.turn>=nuclearRound?2:s.turn>=6?3:4;
+  const nuclearRound=11,playLimit=3;
+  const budget=round=>Math.min(8,1+Math.ceil(round/2));
+  const level=s=>s.launched?1:s.turn>=nuclearRound?2:s.turn>=6?3:4;
   const mobile=p=>p?.hp>0&&(p.t===2||p.t===3);
   const known=(s,i)=>s.seen.includes(i);
   const clear=(s,i)=>!s.home[i]&&!s.holes.home.includes(i);
   const total=s=>s.base;
-  const power=(b,id)=>id==='basic'?1:id==='heavy'?2+Number(has(b,1)):99;
+  const power=(b,id)=>id==='basic'?1:id==='heavy'?2+Number(has(b,1)):id==='nuke'?5:2;
+  const splash=id=>id==='nuke'||id==='strike'?2:id==='barrage'?1:0;
+  const strength=(s,id,n=0,red=false,spot=s.spot)=>n?splash(id):
+    (red&&s.peer&&id==='heavy'?2+Number(s.peer.control):power(red?s.enemy:s.home,id))+Number(spot);
+  const count=board=>board.reduce((sum,v)=>sum+Number(v?.hp>0),0);
+  // One new tile for a previously scouted aim point, two for any shot from Round 11. Survey follows the impact
+  // even when a known target is fired on. No target contents affect selection.
+  function survey(s,id,i,red=false){
+    if(cards[id].kind!=='shot'||(s.turn<nuclearRound&&!(red?s.observed[i]:known(s,i))))return [];
+    const direct=area(id,i);
+    return nearest[i].filter(j=>!direct.includes(j)&&(red?!s.observed[j]:!known(s,j))).slice(0,s.turn>=nuclearRound?2:1)
+  }
+  function footprint(s,id,i,red=false){
+    const tiles=area(id,i).concat(survey(s,id,i,red));
+    return ids.every(j=>tiles.includes(j)||(red?!!s.observed[j]:known(s,j)))?ids:tiles
+  }
+  function remember(s,i,via){
+    const p=s.home[i];
+    s.enemyIntel[i]=p?.hp?{...p}:null;
+    s.observed[i]={round:s.turn,via}
+  }
+  function refreshContacts(s){
+    if(Object.keys(s.observed).length===32){
+      for(const i of ids){
+        const p=s.home[i];
+        s.enemyIntel[i]=p?.hp?{...p}:null
+      }
+    }
+  }
   const regular=id=>id!=='backup'&&id!=='nuke';
   function opening(deck){
     // Guarantee a one-point recon option and four distinct alternatives.
     const five=['scan'];
     deck.splice(deck.indexOf('scan'),1);
     while(five.length<5){
-      const k=deck.findIndex(id=>!five.includes(id));
+      const limit=five.length===1?2:five.length<4?3:6;
+      const k=deck.findIndex(id=>!five.includes(id)&&cards[id].cost<=limit);
       five.push(deck.splice(k,1)[0])
     }
     return shuffle(five)
   }
   function fresh(){
     const home=formation(),enemy=formation(),deck=shuffle(pack),enemyDeck=shuffle(pack);
-    const rank=['scan','heavy','aerial','armor','spot','repair','supply','move'];
+    const rank=['scan','heavy','aerial','armor','spot','repair','supply','move','barrage','sweep','strike'];
     const offer=opening(enemyDeck).sort((a,b)=>rank.indexOf(a)-rank.indexOf(b));
     enemyDeck.push(...offer.splice(3));
-    return {home,enemy,turn:1,base:1,left:1,bonus:false,plays:0,
+    draw(offer,enemyDeck,[],2);
+    return {home,enemy,turn:1,base:budget(1),left:budget(1),bonus:false,plays:0,
       seen:[],signal:signalFor(enemy),enemySignal:signalFor(home),
       holes:{home:[],enemy:[]},enemyIntel:{},observed:{},reports:[],hand:[],deck,opening:opening(deck),
       used:[],discard:[],enemyDiscard:[],history:[],scores:[0,0],ammo:[2,2],
-      fired:false,hit:false,swapped:false,spot:false,ending:null,won:null,
+      fired:false,hit:false,swapped:false,spot:false,launched:false,won:null,
+      remaining:[16,16],damage:[0,0],shots:[0,0],lastStrike:null,backupUsed:[false,false],
       enemyHand:offer,enemyDeck,ready:true}
   }
   function deal(s,picks){
     if(picks.length!==3||new Set(picks).size!==3||picks.some(i=>!s.opening[i]))return false;
-    s.hand=s.opening.filter((_,i)=>picks.includes(i));s.deck.push(...s.opening.filter((_,i)=>!picks.includes(i)));s.opening=[];return true
+    s.hand=s.opening.filter((_,i)=>picks.includes(i));s.deck.push(...s.opening.filter((_,i)=>!picks.includes(i)));s.opening=[];replenish(s,false);return true
   }
   function recycle(deck,discard){
     if(!deck.length&&discard.length)deck.push(...shuffle(discard.splice(0)))
@@ -651,12 +753,34 @@ const TableRules = (() => {
     }
     return drawn
   }
+  // Deal from a finite deck. Prefer different affordable cards, and replace
+  // reconnaissance with combat orders once every tile is in view.
+  function replenish(s,red){
+    const [hand,deck,discard]=red?[s.enemyHand,s.enemyDeck,s.enemyDiscard]:[s.hand,s.deck,s.discard];
+    const full=red?Object.keys(s.observed).length===32:s.seen.length===32;
+    const board=red?s.enemy:s.home;
+    const spent=id=>(full&&recon(id))||(id==='move'&&!board.some(mobile))||
+      (id==='armor'&&!board.some(p=>mobile(p)&&!p.armor));
+    for(let i=hand.length-1;i>=0;i--)if(spent(hand[i]))discard.push(hand.splice(i,1)[0]);
+    const drawn=[];
+    while(hand.length<5){
+      if((!deck.some(id=>!spent(id))||!deck.some(id=>!spent(id)&&cards[id].cost<=s.base))&&discard.length)deck.push(...shuffle(discard.splice(0)));
+      const active=id=>!spent(id)&&cards[id].cost<=s.base;
+      const attack=id=>['spot','heavy','barrage','strike'].includes(id)&&active(id);
+      const k=[id=>!hand.some(attack)&&attack(id),id=>active(id)&&!hand.includes(id),active,id=>!spent(id)].map(fn=>deck.findIndex(fn)).find(i=>i>=0);
+      if(k===undefined)break;
+      const id=deck.splice(k,1)[0];hand.push(id);drawn.push(id)
+    }
+    return drawn
+  }
   // Reserves do not consume the regular draw and never enter a discard pile.
   function refill(s,red){
     const [hand,deck,discard,board]=red?[s.enemyHand,s.enemyDeck,s.enemyDiscard,s.enemy]:[s.hand,s.deck,s.discard,s.home];
     const command=has(board,0,8);
-    const reserve=!command?'backup':s.turn>=nuclearRound&&s.ammo[+red]?'nuke':null;
+    const reserve=!command&&!s.backupUsed[+red]&&board.some((v,i)=>!v&&!(red?s.holes.enemy:s.holes.home).includes(i))?'backup':command&&s.turn>=nuclearRound&&s.ammo[+red]?'nuke':null;
+    if(!command&&hand.includes('nuke'))hand.splice(hand.indexOf('nuke'),1);
     const drawn=[];
+    if(!reserve&&hand.includes('backup'))hand.splice(hand.indexOf('backup'),1);
     if(reserve&&!hand.includes(reserve)){
       if(hand.length===5){
         let k=hand.length-1;
@@ -665,7 +789,7 @@ const TableRules = (() => {
       }
       hand.push(reserve);drawn.push(reserve)
     }
-    drawn.push(...draw(hand,deck,discard,Math.max(1,3-hand.length)));
+    drawn.push(...replenish(s,red));
     return drawn
   }
   function legal(s,id,from=-1){
@@ -673,8 +797,8 @@ const TableRules = (() => {
     if(id==='move')return from<0?all.filter(i=>mobile(s.home[i])&&near[i].some(j=>clear(s,j))):near[from].filter(i=>clear(s,i));
     if(id==='repair')return all.filter(i=>{let p=s.home[i];return p?.hp>0&&p.hp<hp[p.t]});
     if(id==='armor')return all.filter(i=>mobile(s.home[i])&&!s.home[i].armor);
-    if(id==='backup')return has(s.home,0,8)?[]:all.filter(i=>clear(s,i));
-    if(id==='scan'||id==='aerial')return all.filter(i=>area(id,i).some(j=>!known(s,j)));
+    if(id==='backup')return s.backupUsed[0]||has(s.home,0,8)?[]:all.filter(i=>clear(s,i));
+    if(recon(id))return all.filter(i=>area(id,i).some(j=>!known(s,j)));
     return all
   }
   function block(s,id){
@@ -682,7 +806,7 @@ const TableRules = (() => {
     if(s.won!==null||!s.ready||s.opening.length)return 'Wait for your turn.';
     if(a.kind==='shot'&&s.fired)return 'You already fired this turn.';
     if(id==='nuke'&&s.turn<nuclearRound)return 'Nuclear Shell unlocks in Round 11.';
-    if(id!=='basic'&&s.plays>=playLimit)return 'Two cards played. Use Aim or End Turn.';
+    if(id!=='basic'&&s.plays>=playLimit)return 'Three cards played. Use Aim or End Turn.';
     if(s.left<a.cost)return 'You need '+(a.cost-s.left)+' more card point'+(a.cost-s.left===1?'':'s')+'.';
     if(id==='nuke'&&!has(s.home,0,8))return 'Play Backup HQ first.';
     if(id==='nuke'&&(!s.ammo[0]||level(s)>2))return 'Nuclear Shell unlocks at DEFCON 2.';
@@ -693,7 +817,7 @@ const TableRules = (() => {
       repair:'No damaged targets at home.',
       armor:'No unarmored brigade at home.',
       backup:has(s.home,0,8)?'Command is already online.':'No open tile for Backup HQ.',
-      scan:'All enemy tiles scouted.',aerial:'All enemy tiles scouted.'
+      sweep:'All enemy tiles scouted.',scan:'All enemy tiles scouted.',aerial:'All enemy tiles scouted.'
     })[id]||'No valid targets.';
     return ''
   }
@@ -709,8 +833,8 @@ const TableRules = (() => {
         detail=control?'Fire Control adds +1 Power (2 → 3).':'Fire Control lost. Heavy Shell still fires at Power 2.';
         boost=control;break;
       case 'spot':
-        badge=s.spot?'Active':s.fired?'Shot used':'+1 VP';
-        detail='Play before firing. Deal damage this turn for +1 VP, once per shot.';boost=!s.fired&&!s.spot;break;
+        badge=s.spot?'Active':s.fired?'Shot used':'+1 Power';
+        detail='Play before firing. Adds 1 Power to the primary tile only.';boost=!s.fired&&!s.spot;break;
       case 'armor':
         badge=open()?'+1 Armor':'No target';boost=open();
         detail='An unarmored brigade can block 1 damage on its next hit.';break;
@@ -726,9 +850,10 @@ const TableRules = (() => {
       case 'backup':
         badge='Restore HQ';detail='After command falls, place on an empty tile without a crater to restore nuclear access.';break;
       case 'supply':
-        badge='Draw '+Math.min(2,6-s.hand.length,s.deck.length+s.discard.length);
-        detail='Draw up to two after playing this card. Hand limit 5.';break;
-      case 'scan':case 'aerial':
+        badge='Cycle 2';detail='Trade your two highest-cost regular cards for fresh options.';break;
+      case 'barrage':badge='Area hit';detail='2 damage to your aim point, 1 to two nearby tiles.';break;
+      case 'strike':badge='Line hit';detail='Deal 2 damage to three consecutive tiles in a row.';break;
+      case 'scan':case 'aerial':case 'sweep':
         detail='Choose an area with at least one unscouted tile.';break;
     }
     if(reason){
@@ -758,75 +883,84 @@ const TableRules = (() => {
     recycle(s.deck,s.discard);
     const options=s.deck.map((id,i)=>i).filter(i=>s.deck[i]!==s.hand[slot]);
     const usable=options.filter(i=>cards[s.deck[i]].cost<=s.left-cost&&!block(s,s.deck[i]));
-    const pool=usable.length?usable:options;
+    const viable=options.filter(i=>(!recon(s.deck[i])||s.seen.length<32)&&legal(s,s.deck[i]).length);
+    const pool=usable.length?usable:viable.length?viable:options;
     const i=pool.length?pool[Math.floor(Math.random()*pool.length)]:0;
     [s.hand[slot],s.deck[i]]=[s.deck[i],s.hand[slot]];
     s.swapped=true;s.left-=cost;return true
   }
   function reveal(s,ids){s.seen=[...new Set(s.seen.concat(ids))]}
   const describe=(board,i)=>{const a=board[i];return key(i)+' · '+(!a?'Empty':names[a.t]+(a.hp?' · '+a.hp+'/'+hp[a.t]+' HP'+(a.armor?' + armor':''):' destroyed'))};
-  function fire(s,id,i,red=false){
-    const board=red?s.home:s.enemy, own=red?s.enemy:s.home,ids=area(id,i),side=red?'home':'enemy';
-    if(!red)reveal(s,ids);
+  function fire(s,id,i,red=false,boost=s.spot){
+    const board=red?s.home:s.enemy,direct=area(id,i),side=red?'home':'enemy';
+    const extra=survey(s,id,i,red),observations=footprint(s,id,i,red),who=+red,defender=1-who;
+    if(!red)reveal(s,observations);
     if(!s.holes[side].includes(i))s.holes[side].push(i);
-    if(id==='nuke'){s.ammo[+red]--;if(s.ending===null)s.ending=Math.min(lastRound,s.turn+3)}
+    if(id==='nuke'){s.ammo[who]--;s.launched=true}
     let score=0,results=[],damaged=false;
-    ids.forEach((j,n)=>{
+    const hits=[];
+    direct.forEach((j,n)=>{
       const p=board[j];if(!p?.hp)return;
-      const damage=n?1:red&&s.peer&&id==='heavy'?2+Number(s.peer.control):power(own,id);
-      const lost=Math.min(p.hp,Math.max(0,damage-p.armor));
+      const power=strength(s,id,n,red,boost),armor=p.armor,before=p.hp;
+      const lost=Math.min(before,Math.max(0,power-armor));
       p.armor=0;p.hp-=lost;
       if(lost)damaged=true;
+      s.damage[who]+=lost;
       if(p.hp===0){
-        score+=vp[p.t];
+        score++;
         if(!red&&s.peer){
           if(p.t===1)s.peer.control=false;
           if(p.t===0||p.t===8)s.peer.command=false
         }
       }
-      results.push(key(j)+' '+names[p.t]+(p.hp?(lost?' −'+lost+' HP':' blocked'):' destroyed'));
+      hits.push({i:j,type:p.t,power,armor,before,lost,after:p.hp});
+      results.push(key(j)+' '+names[p.t]+' '+before+' → '+p.hp+' HP'+(armor?' (1 blocked)':'')+(!p.hp?' destroyed':''));
     });
-    if(!red){s.fired=true;s.hit=damaged;if(s.spot&&damaged)score++;s.spot=false}
-    s.scores[+red]+=score;
-    return {score,damaged,results,text:(results.length?results.join(' · '):key(i)+' · Miss')+(score?'  +'+score+' VP':'')};
+    if(!red){s.fired=true;s.hit=damaged;s.spot=false}
+    else observations.forEach(j=>remember(s,j,id));
+    s.shots[who]++;s.scores[who]+=score;
+    s.remaining[defender]-=score;
+    if(s.remaining[defender]===0)s.won=red?-1:1;
+    const text=(results.length?results.join(' · '):key(i)+' · Miss')+
+      (extra.length?' · Scouted '+extra.map(key).join(', '):'');
+    s.lastStrike={who,id,i,round:s.turn,hits,score,extra,boost,text};
+    return {score,damaged,results,text}
   }
   function play(s,slot,i=-1,from=-1){
     const id=slot===-1?'basic':s.hand[slot],a=cards[id];if(!a||block(s,id))return null;
     if(a.side!=='hand'&&(!legal(s,id,from).includes(i)||(id==='move'&&!legal(s,id).includes(from))))return null;
     if(slot>=0){s.hand.splice(slot,1);s.used.unshift(id);s.left-=a.cost;s.plays++}
     let text='';
-    if(a.kind==='shot'){
-      const marked=s.spot;
-      text=fire(s,id,i).text;
-      if(marked)text+=s.hit?' · Includes Spotter +1 VP':' · Spotter missed'
-    }
-    if(id==='scan'||id==='aerial'){
+    if(a.kind==='shot')text=fire(s,id,i).text;
+    if(recon(id)){
       let ids=area(id,i);reveal(s,ids);
       text=ids.map(j=>key(j)+' · '+(s.enemy[j]?names[s.enemy[j].t]:'Empty')).join('   /   ')
     }
-    if(id==='repair'){s.home[i].hp++;text=describe(s.home,i)}
+    if(id==='repair'){s.home[i].hp++;text=describe(s.home,i)+' · Restored 1 HP'}
     if(id==='move'){s.home[i]=s.home[from];s.home[from]=null;text=names[s.home[i].t]+' · '+key(from)+' → '+key(i)}
-    if(id==='spot'){s.spot=true;text='Your next hit this turn scores +1 VP.'}
-    if(id==='supply'){const drawn=draw(s.hand,s.deck,s.discard,2);text='Drew '+drawn.map(k=>cards[k].name).join(' and ')+'.'}
+    if(id==='spot'){s.spot=true;text='Spotter ready. +1 Power on your primary target.'}
+    if(id==='supply'){
+      const high=s.hand.filter(regular).sort((a,b)=>cards[b].cost-cards[a].cost).slice(0,2);
+      for(const k of high)s.discard.push(s.hand.splice(s.hand.indexOf(k),1)[0]);
+      text='Replaced '+high.map(k=>cards[k].name).join(' and ')+'.'
+    }
     if(id==='armor'){s.home[i].armor=1;text=describe(s.home,i)}
-    if(id==='backup'){s.home[i]=make(8);text='Backup HQ online at '+key(i)+'.'}
+    if(id==='backup'){s.home[i]=make(8);s.remaining[0]++;s.backupUsed[0]=true;text='Backup HQ online at '+key(i)+'.'}
     if(slot>=0&&regular(id))s.discard.push(id);
-    s.history.unshift('Round '+s.turn+' · '+(s.peer?.ally||'USA')+' played '+a.name+' · '+text);
-    return {id,i,text}
+    const drawn=slot>=0||s.seen.length===32?replenish(s,false):[];
+    if(a.side==='home')refreshContacts(s);
+    s.history.unshift('Round '+s.turn+' · '+(s.peer?.ally||'USA')+' played '+a.name+' · '+a.cost+' CP · '+text);
+    return {id,i,text,drawn}
   }
   // Yield each public action after it resolves. The map, score and hand then
   // match the current card, even when a scan and shot share a tile.
   function* opponentSteps(s){
     // Remember only observations from scans and impacts. A move can fool a follow-up.
     const intel=s.enemyIntel,hand=s.enemyHand;
-    const remember=(i,via)=>{
-      const p=s.home[i];
-      intel[i]=p?.hp?{t:p.t,hp:p.hp,armor:p.armor}:null;
-      s.observed[i]={round:s.turn,via}
-    };
+    refreshContacts(s);
     const unknown=i=>intel[i]===undefined;
     const ids=tiles.map(t=>t.i);
-    const priority=i=>intel[i]?vp[intel[i].t]*10+hp[intel[i].t]-intel[i].hp:0;
+    const priority=i=>intel[i]?(intel[i].t===1?10:0)+5-intel[i].hp:0;
     const contacts=()=>ids.filter(i=>intel[i]).sort((a,b)=>priority(b)-priority(a));
     const pick=list=>list[Math.floor(Math.random()*list.length)];
     let left=s.base;
@@ -843,64 +977,95 @@ const TableRules = (() => {
       if(id==='basic')return;
       hand.splice(hand.indexOf(id),1);left-=cards[id].cost;orders.push(id);
       if(regular(id))s.enemyDiscard.push(id);
+      replenish(s,true);
       if(cards[id].kind!=='shot')return record(id,note,targets)
     }
     // Use a hit-earned exchange on an order the computer cannot use this turn.
     let exchanged=false;
-    const stagnant=hand.findIndex(id=>id==='move'||id==='supply'||(id==='repair'&&!s.enemy.some(p=>p?.hp>0&&p.hp<hp[p.t])));
+    const stagnant=hand.findIndex((id,i)=>id==='move'||id==='supply'||(id==='armor'&&!s.enemy.some(p=>mobile(p)&&!p.armor))||hand.indexOf(id)!==i||(id==='repair'&&!s.enemy.some(p=>p?.hp>0&&p.hp<hp[p.t])));
     if(stagnant!==-1&&(s.enemyBonus||left>=4)){
       recycle(s.enemyDeck,s.enemyDiscard);
-      const opts=s.enemyDeck.map((id,i)=>i).filter(i=>['scan','aerial','heavy','spot','armor','repair'].includes(s.enemyDeck[i])&&s.enemyDeck[i]!==hand[stagnant]);
+      const opts=s.enemyDeck.map((id,i)=>i).filter(i=>['strike','barrage','heavy','spot','armor','repair','scan','aerial'].includes(s.enemyDeck[i])&&s.enemyDeck[i]!==hand[stagnant]);
       // A paid swap cannot spend the points needed for a reserve shell.
       if(opts.length&&(s.enemyBonus||!can('nuke'))){
-        const j=pick(opts);
+        const ready=opts.filter(i=>['strike','barrage','heavy','spot'].includes(s.enemyDeck[i])&&cards[s.enemyDeck[i]].cost<=left&&!hand.includes(s.enemyDeck[i]));
+        const j=pick(ready.length?ready:opts);
         [hand[stagnant],s.enemyDeck[j]]=[s.enemyDeck[j],hand[stagnant]];
         if(!s.enemyBonus)left--;
         exchanged=true;yield exchange()
       }
     }
-    if(!has(s.enemy,0,8)&&can('backup')){
+    if(can('supply')&&!can('nuke')&&!hand.some(id=>['heavy','barrage','strike','spot'].includes(id)&&can(id))){
+      const high=hand.filter(id=>regular(id)&&id!=='supply').sort((a,b)=>cards[b].cost-cards[a].cost).slice(0,2);
+      for(const k of high)s.enemyDiscard.push(hand.splice(hand.indexOf(k),1)[0]);
+      yield spend('supply','Replaced two orders.')
+    }
+    if(!has(s.enemy,0,8)&&!s.backupUsed[1]&&can('backup')){
       const sites=ids.filter(i=>!s.enemy[i]&&!s.holes.enemy.includes(i));
-      if(sites.length){s.enemy[pick(sites)]=make(8);yield spend('backup','Nuclear command restored.')}
+      if(sites.length){s.enemy[pick(sites)]=make(8);s.remaining[1]++;s.backupUsed[1]=true;yield spend('backup','Nuclear command restored.')}
     }
     const atomic=can('nuke')&&s.turn>=nuclearRound&&s.ammo[1]&&has(s.enemy,0,8);
     const pending=contacts()[0];
-    const saveHeavy=pending!==undefined&&intel[pending].hp>1&&can('heavy');
-    const reserve=atomic?cards.nuke.cost:saveHeavy?cards.heavy.cost:0;
+    const reserve=atomic?7:pending===undefined?0:can('strike')?6:can('barrage')?5:can('heavy')?3:can('spot')?2:0;
     const pool=ids.filter(unknown);
     const signals=pool.filter(i=>s.enemySignal.includes(i)&&!Object.values(intel).some(v=>v?.t===1));
     const suspect=()=>pick(signals.filter(unknown))??pick(pool.filter(unknown));
-    const scan=can('aerial')&&left-reserve>=3?'aerial':can('scan')&&left-reserve>=1?'scan':null;
+    const scan=can('sweep')&&left-reserve>=4?'sweep':can('aerial')&&left-reserve>=3?'aerial':can('scan')&&left-reserve>=1?'scan':null;
     if(scan&&pool.length&&(!atomic||orders.length===0)){
       const coverage=i=>area(scan,i).reduce((n,j)=>n+Number(unknown(j))+Number(signals.includes(j)),0);
       const at=scan==='scan'?suspect():shuffle(ids).sort((a,b)=>coverage(b)-coverage(a))[0];
       const footprint=area(scan,at);
-      footprint.forEach(i=>remember(i,scan));
+      footprint.forEach(i=>remember(s,i,scan));refreshContacts(s);
       yield spend(scan,'Scouted '+footprint.map(key).join(' · '),footprint)
     }
     const targets=contacts();
-    if(atomic){
-      const value=i=>intel[i]?vp[intel[i].t]:unknown(i) ? .5 : 0;
-      const yieldAt=i=>value(i)+neighbors(i).reduce((v,j)=>v+(unknown(j) ? .4 : intel[j]?.hp===1&&!intel[j].armor?value(j):0),0);
-      targets.push(...ids.filter(unknown));
-      targets.sort((a,b)=>yieldAt(b)-yieldAt(a))
+    let target=targets[0]??suspect()??pick(ids),id='basic',spot=false,value=-1;
+    const poolOfTargets=[...new Set([target,...ids])];
+    for(const shell of (atomic?['nuke']:['basic','heavy','barrage','strike'])){
+      if(shell!=='basic'&&!can(shell))continue;
+      for(const plus of [false,true]){
+        const price=cards[shell].cost+(plus?cards.spot.cost:0);
+        if(plus&&(!can('spot')||left<price||(shell!=='basic'&&orders.length>=playLimit-1)))continue;
+        for(const at of poolOfTargets){
+          const potential=area(shell,at).reduce((sum,j,n)=>{
+            const p=intel[j];
+            if(!p)return sum+(unknown(j)?(signals.includes(j) ? .58:.23):0);
+            const loss=Math.min(p.hp,Math.max(0,strength(s,shell,n,true,plus)-p.armor));
+            return sum+loss+(loss===p.hp?1.6:0)+(p.t===1 ? .43:0)
+          },0)-price*.045;
+          if(potential>value+.001){target=at;id=shell;spot=plus;value=potential}
+        }
+      }
     }
-    const target=targets[0]??suspect()??pick(ids);
-    const id=atomic?'nuke':can('heavy')&&intel[target]?.hp>1?'heavy':'basic';
-    const spot=id==='basic'&&can('spot')&&intel[target];
-    if(spot)yield spend('spot','Next damaging shot earns +1 VP.');
-    if(id==='basic'&&!spot){
-      const hurt=ids.filter(i=>s.enemy[i]?.hp>0&&s.enemy[i].hp<hp[s.enemy[i].t]);
-      const mobileSites=ids.filter(i=>mobile(s.enemy[i])&&!s.enemy[i].armor);
-      if(can('repair')&&hurt.length){s.enemy[pick(hurt)].hp++;yield spend('repair','Restored 1 HP at Soviet base.')}
-      else if(can('armor')&&mobileSites.length){s.enemy[pick(mobileSites)].armor=1;yield spend('armor','Soviet brigade gained +1 Armor.')}
+    if(spot)yield spend('spot','Direct hit gains +1 Power.');
+    const spare=id2=>can(id2)&&left>=cards[id2].cost+cards[id].cost&&orders.length+(id==='basic'?0:1)<playLimit;
+    const hurt=ids.filter(i=>s.enemy[i]?.hp>0&&s.enemy[i].hp<hp[s.enemy[i].t]);
+    const mobileSites=ids.filter(i=>mobile(s.enemy[i])&&!s.enemy[i].armor);
+    if(s.seen.length===32&&spare('move')){
+      // Disperse a wounded brigade to reduce the risk of a follow-up area hit.
+      const options=[];
+      const crowded=i=>near[i].filter(j=>s.enemy[j]?.hp).length;
+      for(const from of hurt.filter(i=>mobile(s.enemy[i]))){
+        for(const to of near[from].filter(j=>!s.enemy[j]&&!s.holes.enemy.includes(j))){
+          const gain=crowded(from)-crowded(to)+1;
+          if(gain>0)options.push({from,to,gain})
+        }
+      }
+      if(options.length){
+        const {from,to}=options.sort((a,b)=>b.gain-a.gain)[0];
+        hurt[hurt.indexOf(from)]=to;
+        if(mobileSites.includes(from))mobileSites[mobileSites.indexOf(from)]=to;
+        s.enemy[to]=s.enemy[from];s.enemy[from]=null;
+        yield spend('move','A Soviet brigade moved one tile.')
+      }
     }
+    if(spare('repair')&&hurt.length){s.enemy[pick(hurt)].hp++;yield spend('repair','Restored 1 HP at Soviet base.')}
+    if(spare('armor')&&mobileSites.length){s.enemy[pick(mobileSites)].armor=1;yield spend('armor','Soviet brigade gained +1 Armor.')}
     spend(id);
-    const result=fire(s,id,target,true);
-    if(spot&&result.damaged){s.scores[1]++;result.score++;result.text+=' · Spotter +1 VP'}
+    const result=fire(s,id,target,true,!!spot);
     const blast=area(id,target);
-    blast.forEach(i=>remember(i,id));
     yield record(id,result.text,blast);
+    if(s.won!==null)return {orders,id,target,result,spent:s.base-left};
     if(!has(s.enemy,1))s.signal=[];
     if(!has(s.home,1))s.enemySignal=[];
     // Rotate an unused order instead of letting an unplayable hand freeze.
@@ -922,8 +1087,8 @@ const TableRules = (() => {
   // In friend matches each machine owns its board. Only a public order and
   // the pre-impact contents of its footprint cross the connection.
   function connect(s,host){
-    s.enemy=Array(32).fill(null);s.enemyHand=Array(3);s.signal=[];
-    s.peer={host,ally:host?'USA':'USSR',rival:host?'USSR':'USA',alive:true,command:true,control:true,orders:null}
+    s.enemy=Array(32).fill(null);s.enemyHand=Array(5);s.signal=[];
+    s.peer={host,ally:host?'USA':'USSR',rival:host?'USSR':'USA',command:true,control:true,orders:null}
   }
   function remoteTurn(s){
     s.peer.orders={left:s.base,plays:0,spot:false,shot:false,swap:false};
@@ -931,7 +1096,7 @@ const TableRules = (() => {
   }
   function receive(s,a){
     const o=s.peer?.orders,id=a.id,swap=id==='swap',c=swap?null:cards[id];
-    const shot=c?.kind==='shot',observes=shot||id==='scan'||id==='aerial';
+    const shot=c?.kind==='shot',observes=shot||recon(id);
     const cost=swap?a.cost:c?.cost;
     if(!o||s.ready||s.won!==null||typeof id!=='string'||a.turn!==s.turn||(!swap&&!Object.hasOwn(cards,id))||
        !Number.isInteger(a.hand)||a.hand<0||a.hand>5||
@@ -943,31 +1108,29 @@ const TableRules = (() => {
     o.left-=cost;s.enemyHand=Array(a.hand);
     if(!swap&&id!=='basic')o.plays++;
     const targets=observes?area(id,a.to):[];
-    const cells=targets.map(i=>s.home[i]?{...s.home[i]}:null);
+    const revealed=observes?footprint(s,id,a.to,true):[];
+    const cells=revealed.map(i=>s.home[i]?{...s.home[i]}:null);
     let text='';
     if(swap){o.swap=true;text=cost?'Exchanged one card.':'Free exchange.'}
     else if(shot){
       o.shot=true;
-      const result=fire(s,id,a.to,true);
-      text=result.text;
-      if(o.spot&&result.damaged){s.scores[1]++;text+=' · Spotter +1 VP'}
+      text=fire(s,id,a.to,true,o.spot).text;
     }else if(observes)text='Scouted '+targets.map(key).join(' · ');
     else{
-      if(id==='backup')s.peer.command=true;
+      if(id==='backup'){
+        if(s.backupUsed[1]||s.peer.command)throw Error('Invalid Backup HQ');
+        s.peer.command=true;s.backupUsed[1]=true;s.remaining[1]++
+      }
       if(id==='spot')o.spot=true;
-      text={move:'Moved a brigade one tile.',supply:'Drew fresh orders.',armor:'A brigade gained +1 Armor.',repair:'Restored 1 HP.',backup:'Nuclear command restored.',spot:'Next damaging shot earns +1 VP.'}[id]
+      text={move:'Moved a brigade one tile.',supply:'Drew fresh orders.',armor:'A brigade gained +1 Armor.',repair:'Restored 1 HP.',backup:'Nuclear command restored.',spot:'Direct hit gains +1 Power.'}[id]
     }
-    for(const i of targets){
-      const p=s.home[i];
-      s.enemyIntel[i]=p?.hp?{...p}:null;
-      s.observed[i]={round:s.turn,via:id}
-    }
+    if(!shot)for(const i of revealed)remember(s,i,id);
     const event={id,round:s.turn,cost,left:o.left,text,targets};
     s.reports.push(event);s.history.unshift('Round '+s.turn+' · '+s.peer.rival+' played '+(swap?'Swap':c.name)+' · '+text);
     return {event,cells}
   }
   function applyIntel(s,id,to,cells){
-    const ids=area(id,to);
+    const ids=footprint(s,id,to);
     if(!Array.isArray(cells)||cells.length!==ids.length)throw Error('Invalid observation');
     ids.forEach((i,k)=>{
       const p=cells[k];
@@ -977,16 +1140,13 @@ const TableRules = (() => {
     })
   }
   function next(s){
-    if(s.turn>=lastRound||(s.ending!==null&&s.turn>=s.ending)||
-       !(s.peer?s.peer.alive:s.enemy.some(p=>p?.hp))||!s.home.some(p=>p?.hp)){
-      s.won=Math.sign(s.scores[0]-s.scores[1]);return []
-    }
+    if(s.won!==null)return [];
     s.turn++;s.base=budget(s.turn);s.bonus=s.hit;
     s.hit=s.spot=s.fired=s.swapped=false;s.left=s.base;s.plays=0;s.ready=true;
     if(!s.peer)refill(s,true);
     return refill(s,false)
   }
-  return {cards,names,hp,vp,tiles,neighbors,area,key,fresh,deal,level,total,power,has,known,describe,block,status,observation,legal,swapCost,swap,play,opponentSteps,opponent,connect,remoteTurn,receive,applyIntel,next,budget,nuclearRound,lastRound,playLimit};
+  return {cards,names,hp,priorityValue,tiles,neighbors,area,key,fresh,deal,level,total,power,has,known,describe,block,status,observation,legal,swapCost,swap,play,opponentSteps,opponent,connect,remoteTurn,receive,applyIntel,next,budget,nuclearRound,playLimit,strength,recon,footprint,survey,count,refreshContacts};
 })();
 if(typeof module!=='undefined')module.exports=TableRules;
 </script>
@@ -1256,7 +1416,7 @@ const TableAudio = (() => {
 const FriendLink=(()=>{
  'use strict';
  let pc=null,channel=null;
- const prefix='B79-1.';
+ const prefix='B79-2.';
  function close(){
    const old=pc;pc=null;
    if(channel){channel.onclose=channel.onerror=channel.onmessage=channel.onopen=null;channel.close();channel=null}
@@ -1321,22 +1481,24 @@ const shortMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sides={home:'Home Base',enemy:'Enemy Base',hand:'Your Hand'};
 const icons={home:'<path d="M4 3l8 3 8-3v10q-1 5-8 9-7-4-8-9z"/>',enemy:'<circle cx="12" cy="12" r="8"/><path d="M12 0v7m0 10v7M0 12h7m10 0h7"/>',hand:'<rect x="5" y="2" width="14" height="20" rx="1"/>'};
 let s,side='home',sel=null,swap=false,drag=null,feedback='',generation=0,hover=-1,previousFocus=null;
-let timed=false,until=0,pauseAt=0,lastShotAt=0,tick=-1;
-const tutorialKey='borderline79.firstGame.v1';
+let timed=60,until=0,pauseAt=0,lastShotAt=0,tick=-1;
+const tutorialKey='borderline79.elimination.v1';
 let guided=false,orientation=false;
 // Title, pause menu and settings
 const ally=()=>s?.peer?.ally||'USA',rival=()=>s?.peer?.rival||'USSR';
-const hasClock=()=>timed&&!s?.peer&&!guided;
+const hasClock=()=>!guided&&!!(s?.peer||timed);
+const secondsPerTurn=()=>s?.peer?60:timed;
+const resetClock=()=>{tick=-1;until=clock()+secondsPerTurn()*1000};
 let pending=null,linkTimer=0,linkPage=0;
-try{timed=localStorage.getItem('borderline79.timer')==='on'}catch{}
+try{const saved=localStorage.getItem('borderline79.seconds');if(['0','30','60','90'].includes(saved))timed=+saved}catch{}
 function clockOption(pop){
  const label=document.createElement('label');
  label.className='preference';
- label.innerHTML='<input type="checkbox" id="timed"> 25-second turns vs AI';
- const input=label.querySelector('input');input.checked=timed;
+ label.innerHTML='Turn timer vs AI <select id="timed">'+[30,60,90,0].map(n=>'<option value="'+n+'">'+(n?n+' seconds':'Off')+'</option>').join('')+'</select>';
+ const input=label.querySelector('select');input.value=String(timed);
  input.onchange=()=>{
-   timed=input.checked;until=pauseAt+25000;
-   try{localStorage.setItem('borderline79.timer',timed?'on':'off')}catch{}
+   timed=+input.value;until=pauseAt+timed*1000;
+   try{localStorage.setItem('borderline79.seconds',timed)}catch{}
  };
  pop.append(label)
 }
@@ -1452,12 +1614,13 @@ function waitForPeer(){
 }
 function startDuelRound(){
  if(!s.peer.localReady||!s.peer.otherReady)return;
- if(s.peer.host){s.ready=true;show(hint(),true,true)}
+ if(s.peer.host){resetClock();s.ready=true;show(hint(),true,true)}
  else waitForPeer()
 }
 function endDuelTurn(){
  const p=s.peer;
- if(!transmit({type:'end',turn:s.turn,alive:s.home.some(v=>v?.hp)}))return;
+ const publicMap=Object.keys(s.observed).length===32?s.home:undefined;
+ if(!transmit({type:'end',turn:s.turn,publicMap}))return;
  if(!p.host){
    p.draw=R.next(s);
    if(s.won!==null){completeDuel();return}
@@ -1479,15 +1642,17 @@ async function onPacket(m){
  if(!p.otherReady||!p.localReady||m.turn!==s.turn)throw Error('Wrong turn');
  if(m.type==='result'&&pending){
    const {id,to}=pending;
-   R.applyIntel(s,id,to,m.cells);p.alive=m.alive===true;
+   R.applyIntel(s,id,to,m.cells);
    pending=null;s.ready=true;commit(true);return
  }
  if(!p.orders)throw Error('Unexpected order');
  if(m.type==='action'){
    const before=s.home.map(v=>v?.hp);
    const {event,cells}=R.receive(s,m);
-   if(cells.length)transmit({type:'result',turn:s.turn,cells,alive:s.home.some(v=>v?.hp)});
-   await showOrder(event,before);return
+   if(cells.length)transmit({type:'result',turn:s.turn,cells});
+   await showOrder(event,before);
+   if(s?.peer===p&&s.won!==null)completeDuel();
+   return
  }
  if(m.type!=='end')throw Error('Unexpected message');
  if(!p.orders.shot){
@@ -1496,7 +1661,9 @@ async function onPacket(m){
    await showOrder(event,[]);
    if(s?.peer!==p)return
  }
- p.orders=null;p.alive=m.alive===true;
+ p.orders=null;
+ if(s.seen.length===32&&m.publicMap)R.applyIntel(s,'scan',0,m.publicMap);
+ resetClock();
  const drawn=p.host?R.next(s):p.draw||[];
  s.ready=true;$('incoming').hidden=true;
  if(s.won!==null){completeDuel();return}
@@ -1514,6 +1681,12 @@ function signalTiles(){
  return s.seen.some(i=>s.enemy[i]?.t===1)?[]:s.signal.filter(i=>!s.seen.includes(i))
 }
 function hint(){
+ if(s.won!==null)return 'Last military target destroyed.';
+ if(s.fired&&s.remaining[0]===1)return 'One target left at home. Protect it or press End Turn.';
+ if(!s.fired&&s.remaining[1]<=3){
+   const targets=s.seen.filter(i=>s.enemy[i]?.hp).map(coord);
+   return s.remaining[1]+' enemy target'+(s.remaining[1]===1?'':'s')+' left. '+(targets.length?'Last seen at '+targets.join(', ')+'. Choose a shell or Aim.':'Scout the remaining fog or fire blind.')
+ }
  if(s.fired)return s.hand.some(id=>!R.block(s,id))?'Shot used. Play a support card or press End Turn.':'Shot used. Press End Turn.';
  if(s.hand.includes('backup')&&!R.block(s,'backup'))return 'Command lost. Place Backup HQ to restore nuclear access.';
  if(s.hand.includes('nuke')&&!R.block(s,'nuke'))return 'Nuclear Shell ready. Select it or save it and use Aim.';
@@ -1608,8 +1781,8 @@ function systemsPanel(){
  const hq=R.has(s.home,0,8),power=R.has(s.home,1);
  const pop=modal('Bonuses & requirements',ally()+' · Round '+s.turn,
    '<p><strong>Heavy Shell</strong> · '+(power?'Fire Control online. +1 Power (2 → 3).':'Fire Control lost. Base Power 2 still works.')+'</p>'+
-   '<p><strong>Nuclear Shell</strong> · Round 11 · 7 Card Points · '+(hq?'Command online.':'Command lost. Place Backup HQ first.')+' '+s.ammo[0]+' in reserve.</p>'+
-   '<p><strong>Spotter</strong> · '+(s.spot?'Active. +1 VP if your shot deals damage.':'Play before firing for +1 VP on a damaging hit.')+'</p>'+
+   '<p><strong>Nuclear Shell</strong> · Round 11 · 7 Card Points · '+(hq?'Command online.':s.backupUsed[0]?'Both command buildings lost.':'Command lost. Place Backup HQ first.')+' '+s.ammo[0]+' in reserve.</p>'+
+   '<p><strong>Spotter</strong> · '+(s.spot?'Active. +1 Power to the primary target.':'Play before firing for +1 Power on your primary target.')+'</p>'+
    '<p><strong>Swap</strong> · '+(s.swapped?'Already used this turn.':R.swapCost(s)===0?'Free now.':'Normally costs 1 Card Point.')+' '+(s.hit?'Hit confirmed. Free next turn.':'Deal damage for a free swap next turn.')+'</p>'+
    '<div class="cap">Your hand · '+s.left+' Card Points · '+(R.playLimit-s.plays)+' card plays left</div><div class="list requirements"></div>');
  for(const id of new Set(s.hand)){
@@ -1682,7 +1855,7 @@ function map(){
  tiles.forEach((b,i)=>{
   const v=own(i),show=visible(i),suspect=red&&!show&&hints.includes(i);
   const allow=sel&&!onPlay()&&legal.includes(i),focus=sel&&(sel.from===i||sel.to===i);
-  b.className=['tile',R.tiles[i].row%2?'up':'',!show?'unknown':red?'known':'',suspect?'suspect':'',focus?'mark':'',sel&&!onPlay()?(allow?(red&&legal.length>12?'':'candidate'):'unavailable'):''].join(' ');
+  b.className=['tile',red&&show&&v?.hp&&s.remaining[1]<=3?'priority':'',R.tiles[i].row%2?'up':'',!show?'unknown':red?'known':'',suspect?'suspect':'',focus?'mark':'',sel&&!onPlay()?(allow?(red&&legal.length>12?'':'candidate'):'unavailable'):''].join(' ');
   const obs=red?null:R.observation(s,i);
   b.dataset.intel=obs?.state||'';
   b.querySelector('.sighting').innerHTML=obs?(obs.state==='seen'?'•':obs.state==='stale'?'?':eyeMark):'';
@@ -1711,69 +1884,99 @@ function point(i){
  hover=i;
  const loc=i>=0?i:sel?.to??-1,hot=loc>=0&&sel&&getLegal().includes(loc)?R.area(sel.id,loc):[];
  tiles.forEach((b,j)=>{b.classList.toggle('hovered',j===i);b.classList.toggle('splash',j!==loc&&hot.includes(j))});
+ for(const pip of units.querySelectorAll('.forecast'))pip.classList.remove('forecast');
+ if(sel&&actionCard(sel.id)&&side==='enemy')hot.forEach((j,n)=>{
+   if(!visible(j)||!s.enemy[j]?.hp)return;
+   const loss=Math.max(0,R.strength(s,sel.id,n)-s.enemy[j].armor);
+   if(loss)for(const pip of [...units.querySelectorAll('[data-unit="'+j+'"] .hp .live')].slice(-loss))pip.classList.add('forecast')
+ });
  const tip=$('readout');tip.hidden=i<0||!!drag?.live;
  if(tip.hidden)return;
  const t=tiles[i].getBoundingClientRect(),r=$('field').getBoundingClientRect();
  const here=side==='home'&&s.home[i]?.hp?s.home[i].t:-1;
- tip.textContent=intel(i)+(here===1?' · Heavy Shell +1 Power':here===0||here===8?' · Nuclear command':'');
+ tip.textContent=sel&&actionCard(sel.id)&&side==='enemy'?forecast(sel.id,i):intel(i)+(here===1?' · Heavy Shell +1 Power':here===0||here===8?' · Nuclear command':'');
  const w=tip.offsetWidth*.5+7;
  tip.style.left=Math.max(w,Math.min(r.width-w,t.left-r.left+t.width*.5))+'px';
  tip.style.top=(t.top-r.top>tip.offsetHeight+6?t.top-r.top-tip.offsetHeight+5:t.bottom-r.top-6)+'px'
+}
+function forecast(id,i){
+ const n=R.strength(s,id),p=R.known(s,i)?s.enemy[i]:null;
+ const after=p?Math.max(0,p.hp-Math.max(0,n-p.armor)):0;
+ const calc=p?.hp?R.names[p.t]+' · '+n+' Power'+(p.armor?' − 1 armor':'')+' · '+p.hp+' → '+after+' HP'+(!after?' · Lethal':''):
+   (R.known(s,i)?'No live target':'Under fog')+' · '+n+' Power';
+ const affected=R.area(id,i).length-1,extra=R.survey(s,id,i);
+ return coord(i)+' · '+calc+(affected?' · '+affected+' more × '+R.strength(s,id,1):'')+(extra.length?' · Scout '+extra.map(coord).join(', '):'')
 }
 function info(msg=''){
  feedback=msg;
  let line=msg||hint();
  const fire=$('confirm');fire.hidden=true;
- if(s.won!==null)line='Match complete.';
+ if(s.won!==null)line='Last military target destroyed · '+shotSummary(s.lastStrike);
  if(swap)line='Choose a card to swap. '+(R.swapCost(s)===0?'This exchange is free.':'Costs 1 card point.');
  if(sel&&!msg){
   const c=C[sel.id],id=sel.id;
   const hints={move:sel.from<0?'Pick a highlighted brigade.':'Pick a highlighted space next to '+coord(sel.from)+'.',repair:'Choose a damaged unit or building to restore 1 HP.',armor:'Pick a brigade to protect.',scan:'Choose an unscouted tile to reveal it.',aerial:'Pick a tile to reveal it and two neighbors.',backup:'Choose an empty tile to set up your Backup HQ.'};
-  const aim=id==='nuke'?'Choose a target. Adjacent tiles take 1 damage.':'Choose an enemy tile. Power '+R.power(s.home,id)+' · Uses your one shot.';
-  const boost=(id==='heavy'?(R.has(s.home,1)?' · Fire Control +1':' · No Fire Control'):'')+(actionCard(id)&&s.spot?' · Spotter +1 VP on damage':'');
-  if(id==='repair')hints.repair='Choose a damaged piece for +1 HP.';
-  if(id==='armor')hints.armor='Choose an unarmored brigade for +1 Armor.';
-  line=c.name+'  /  '+(hints[id]||aim)+boost;
+  hints.sweep='Choose five nearby tiles. The outline shows the area.';
+  hints.repair='Choose a damaged piece for +1 HP.';
+  hints.armor='Choose an unarmored brigade for +1 Armor.';
+  const aim=id==='nuke'?'Destroy the center and deal 2 to each neighbor.':id==='strike'||id==='barrage'?c.desc:'Select a tile. Power '+R.strength(s,id)+'.';
+  const boost=(id==='heavy'?(R.has(s.home,1)?' · Fire Control +1':' · No Fire Control'):'')+(actionCard(id)&&s.spot?' · Spotter +1':'');
+  line=c.name+' · '+(hints[id]||aim)+boost;
   if(sel.to>=0||onPlay()){
     fire.hidden=false;fire.textContent=onPlay()?'Play card':'Fire at '+coord(sel.to);
-    line=onPlay()?c.name+'  /  '+c.desc:c.name+'  /  '+intel(sel.to)+(id==='nuke'?' · Destroy center, damage neighbors.':' · Power '+R.power(s.home,id))+boost;
+    line=onPlay()?c.name+' · '+c.desc:forecast(id,sel.to)
   }
  }else if(sel&&(sel.to>=0||onPlay())){fire.hidden=false}
  if(!msg&&!sel&&!swap&&s.fired)line=hint();
- put('cue',line);
+ if(sel&&!msg&&sel.slot>=0)line=C[sel.id].cost+' CP · '+line;
+ const cue=$('cue');cue.replaceChildren();
+ for(const part of line.split(/([+−]?\d+ (?:CP|HP|Power)|\d+ → \d+ HP|destroyed|End Turn|Press Aim|Free swap)/g)){
+   const span=document.createElement('span');span.textContent=part;
+   if(/^(?:[+−]?\d|destroyed|End Turn|Press Aim|Free swap)/.test(part))span.className='emphasis';
+   cue.append(span)
+ }
  $('cancel').hidden=!sel&&!swap;
  timerText();guideTurn()
 }
 function timerText(){
  const seconds=Math.max(0,Math.ceil((until-(pauseAt||clock()))/1000));
- const remain=hasClock()&&playable()?' · '+seconds+'s':'';
- if(remain&&overlay.hidden&&seconds!==tick){
+ const active=hasClock()&&playable();
+ if(active&&overlay.hidden&&seconds!==tick){
   if(seconds>0&&seconds<=5)audio.cue('tick');
   tick=seconds
  }
- put('who',s.won!==null?'Final':!s.ready?(pending?'Resolving':rival()+' turn'):(s.ending!==null?'Final '+(s.ending-s.turn+1):'Your turn')+remain)
+ const el=$('clock');
+ el.hidden=!playable();
+ el.classList.toggle('urgent',!!active&&seconds<=10);
+ el.style.setProperty('--remaining',(active?Math.min(1,seconds/secondsPerTurn()):1)*100+'%');
+ put('clock',guided?'Training':active?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Untimed');
+ put('who',s.won!==null?'Final':!s.ready?(pending?'Resolving':rival()+' turn'):'Your turn')
 }
 function chrome(){
  sitrep();
- put('usVp',s.scores[0]);put('suVp',s.scores[1]);put('round',String(s.turn).padStart(2,'0'));put('level',R.level(s));
- put('phase',s.ending!==null?'Final · R'+Math.min(s.ending,R.lastRound):s.turn<R.nuclearRound?'Nuclear · R11':'Nuclear · '+s.ammo[0]+' left');
+ put('usVp',s.remaining[0]);put('suVp',s.remaining[1]);put('round',String(s.turn).padStart(2,'0'));put('level',R.level(s));
+ for(const [k,id] of ['usVp','suVp'].entries()){
+   $(id).parentNode.classList.toggle('critical',s.remaining[k]<=3);
+   $(id).parentNode.title=s.remaining[k]+' military targets remaining. Destroy all enemy targets to win.'
+ }
+ put('phase',s.turn<R.nuclearRound?'Nuclear · R11':!s.ammo[0]?'No shells':!R.has(s.home,0,8)?'HQ required':'Nuclear · '+s.ammo[0]+' left');
  $('lamps').style.setProperty('--lit',['','#ff5748','#ff954c','#ffcc57','#afd585'][R.level(s)]);
  $('lamps').innerHTML=Array.from({length:5},(_,i)=>'<i class="'+(i<6-R.level(s)?'hot':'')+'"></i>').join('');
  $('theirCards').innerHTML=Array.from({length:s.enemyHand.length},(_,i)=>'<i class="back" style="--angle:'+((i-(s.enemyHand.length-1)/2)*10)+'deg"><i>★</i></i>').join('');
  $('theirCards').setAttribute('aria-label','Enemy hand · '+s.enemyHand.length+' cards');
  $('end').disabled=!playable();$('gun').disabled=!playable()||s.fired;
  put('aim',s.fired?'FIRED':sel?.slot===-1?'AIMING':'AIM');
- put('shot',s.spot?'+1 VP on damage':s.fired?(s.hit?'Free swap next turn':'Ready next turn'):'Free · 1 shot per turn');
+ put('shot',s.spot?'+1 direct Power':s.fired?(s.hit?'Free swap next turn':'Ready next turn'):'Free · 1 shot per turn');
  $('shot').classList.toggle('positive',s.spot||s.hit);
  $('swap').classList.toggle('earned',R.swapCost(s)===0&&!swap);
  $('gun').classList.toggle('armed',sel?.slot===-1);
  put('deckN',s.deck.length);put('swap',swap?'Cancel swap':s.swapped?'Swapped':R.swapCost(s)===0?'Free swap':'Swap · 1');
  $('swap').disabled=R.swapCost(s)===-1;
  const cost=charge();
- put('points',cost?s.left+' → '+(s.left-cost):s.left+'/'+R.total(s));put('hitBonus',s.plays+'/'+R.playLimit+' cards played');
+ put('points',cost?s.left+' − '+cost+' = '+(s.left-cost):s.left+'/'+R.total(s));put('hitBonus',s.plays+'/'+R.playLimit+' cards played');
  const rise=R.budget(s.turn+1)-s.base;
  const gain=s.turn>1?s.base-R.budget(s.turn-1):0;
- const more=s.turn<R.lastRound&&(s.ending===null||s.turn<s.ending);
+ const more=s.won===null;
  put('growth',gain?'+'+gain+' now':rise&&more?'+'+rise+' R'+(s.turn+1):'');
  $('growth').title=gain?'Card Point increase this round':rise&&more?'Extra Card Points next round':'';
  $('meter').innerHTML=Array.from({length:8},(_,i)=>'<i class="'+(i<s.left?i>=s.left-cost?'held':'on':'')+'"></i>').join('');
@@ -1839,7 +2042,7 @@ function select(k,live=false){
 }
 function choose(i){
  if(!playable()||swap)return;
- if(!sel){audio.cue('inspect');info(intel(i)+(visible(i)&&own(i)?.hp?' · '+R.vp[own(i).t]+' VP on destruction':'')+(orientation?' · Press Next.':s.fired?' · Press End Turn when ready.':' · Select a card or Aim.'));return}
+ if(!sel){audio.cue('inspect');info(intel(i)+(visible(i)&&own(i)?.hp?' · Military target':'')+(orientation?' · Press Next.':s.fired?' · Press End Turn when ready.':' · Select a card or Aim.'));return}
  if(onPlay()){commit();return}
  if(!getLegal().includes(i)){
    if(sel.id==='move'&&R.legal(s,'move').includes(i)){audio.cue('lock');sel.from=i;show();return}
@@ -1860,11 +2063,64 @@ function fly(node,to,red=false){
 }
 function effect(i,id){
  if(i<0||shortMotion)return;
- let el=$('fx'),r=tiles[i].getBoundingClientRect(),g=el.getBoundingClientRect();
- el.style.setProperty('--x',r.left+r.width/2-g.left+'px');el.style.setProperty('--y',r.top+r.height/2-g.top+'px');
- el.className=id==='nuke'?'nuclear':'';
- el.replaceChildren();void el.offsetWidth;
- el.innerHTML=actionCard(id)?'<i class="flash"></i><i class="wave"></i>'+(id==='nuke'?'<span class="cloud"></span>':'<i class="burst"></i>'):'<i class="pulse"></i>';
+ const fx=$('fx'),box=fx.getBoundingClientRect();
+ const position=j=>{
+   const r=tiles[j].getBoundingClientRect();
+   return [r.left+r.width/2-box.left,r.top+r.height/2-box.top]
+ };
+ const at=(node,j)=>{
+   const [x,y]=position(j);
+   node.style.setProperty('--x',x+'px');node.style.setProperty('--y',y+'px')
+ };
+ fx.replaceChildren();fx.className=id==='nuke'?'nuclear':'';
+ const add=(cls,j,delay=0)=>{
+   const el=document.createElement('i');el.className=cls;at(el,j);el.style.animationDelay=delay+'ms';fx.append(el);return el
+ };
+ if(!actionCard(id)){
+   for(const j of R.area(id,i))add('pulse',j);
+   return
+ }
+ const big=id==='nuke',heavy=id!=='basic',hits=s.lastStrike.hits;
+ const shake=big?6:hits.some(h=>!h.after)?3:1;
+ $('board').animate([0,1,-1,.57,-.41,.2,0].map((n,k)=>({transform:'translate('+n*shake+'px,'+n*shake*(k%2?1:-1)+'px)'})),{duration:big?730:345,easing:'ease-out'});
+ add('flash',i,0);add('wave',i,70);
+ if(big){
+   add('wave echo',i,380);
+   const cloud=add('cloud',i,160),height=position(i)[1];
+   cloud.style.width=Math.max(box.height*.44,Math.min(box.width*.34,height*1.52))+'px';
+   add('heat',i,120)
+ }
+ for(const [idx,j] of R.area(id,i).entries()){
+   const h=hits.find(v=>v.i===j),dead=h&&!h.after;
+   const delay=idx?(big?230:110)+idx*65:0;
+   const size=Math.max(36,Math.min(box.width*.16,box.height*.52))*(dead?1.32:idx ? .62:.87);
+   const fire=add('burst',j,delay);
+   fire.style.width=size+'px';
+   if(dead){
+     add('wave secondary',j,delay+220);
+     const secondary=add('burst secondaryFire',j,delay+235);secondary.style.width=size*.73+'px';
+     for(let k=0;k<4;k++){
+       const puff=add('ash',j,delay+k*90);
+       puff.style.setProperty('--drift',(k-1.6)*size*.16+'px');
+       puff.style.width=(size*(.32+k*.08))+'px'
+     }
+   }
+   if(h){
+     const label=add('damageTag'+(dead?' fatal':''),j,delay+130);
+     label.textContent=coord(j)+' · '+(dead?'Destroyed':h.lost?'−'+h.lost+' HP':'Blocked')
+   }
+   const amount=dead?28:heavy?12:6;
+   for(let k=0;k<amount;k++){
+     const shard=add(k%4?'spark':'spark chunk',j);
+     const angle=k*2.39996,range=size*(.18+(k*37%31)/50);
+     const vx=Math.cos(angle)*range,vy=Math.sin(angle)*range*.49-size*.53;
+     const frames=Array.from({length:9},(_,f)=>{
+       const t=f/8;
+       return {opacity:f<6?1:1-(f-5)/3,transform:'translate('+vx*t+'px,'+(vy*t+size*.87*t*t)+'px) rotate('+(k*19+t*450)+'deg)'}
+     });
+     shard.animate(frames,{duration:530+(k*83%580),delay:delay+70+(k%4)*19,fill:'none'})
+   }
+ }
 }
 // Compare HP only after a committed shot. Never cue a hidden unit while aiming.
 function playImpact(id,to,before,after,incoming){
@@ -1873,12 +2129,18 @@ function playImpact(id,to,before,after,incoming){
  const hit=contacts.some(i=>after[i].hp<before[i]);
  audio.blast(id,R.tiles[to].col,destroyed?'destroyed':hit?'hit':contacts.length?'blocked':'miss',incoming)
 }
+function shotSummary(strike){
+ const {hits,extra,i}=strike;
+ const impact=hits.length===1?coord(hits[0].i)+' '+R.names[hits[0].type]+' · '+hits[0].before+' → '+hits[0].after+' HP'+(!hits[0].after?' destroyed':hits[0].armor?' · 1 blocked':''):
+  hits.length?hits.length+' targets · '+hits.reduce((a,b)=>a+b.lost,0)+' HP lost · '+strike.score+' destroyed':coord(i)+' · Miss';
+ return impact+(extra.length?' · Scouted '+extra.map(coord).join(', '):'')
+}
 function commit(resolved=false){
  if(!sel||!playable())return;
  const {id,slot,from,to}=sel;
  if(s.peer&&!resolved&&C[id].side==='enemy'){
    pending={id,to};s.ready=false;
-   if(transmit({type:'action',id,to,turn:s.turn,hand:s.hand.length-Number(slot!==-1)})){
+   if(transmit({type:'action',id,to,turn:s.turn,hand:5})){
      $('confirm').hidden=$('cancel').hidden=true;chrome();sync();put('cue','Resolving '+C[id].name+'…')
    }
    return
@@ -1889,11 +2151,19 @@ function commit(resolved=false){
  if(slot>=0)fly(hand.children[slot],to<0?$('budget'):tiles[to]);
  cancel(false);
  const shot=actionCard(id);
- show(res.text+(shot?(s.hit?'  ·  Free swap next turn.':'  ·  End Turn when ready.'):!s.fired&&!s.left?'  ·  Press Aim to fire.':''),true,id==='supply');
+ const cost=C[id].cost,spent=cost?(s.left+cost)+' − '+cost+' = '+s.left+' CP · ':'';
+ const message=shot?shotSummary(s.lastStrike):res.text;
+ const follow=s.fired?(s.hand.some(k=>!R.block(s,k))?' · Play support or End Turn':' · End Turn'):!s.left||s.plays>=R.playLimit?' · Press Aim to fire.':' · Choose a card or Aim.';
+ show(spent+message+follow,true,!!res.drawn.length);
+ if(cost&&!shortMotion)$('points').animate([{color:'#fff1ab',transform:'scale(1.3)'},{color:'#9be7ff',transform:'scale(1)'}],{duration:760});
  if(shot){lastShotAt=clock();playImpact(id,to,before,s.enemy,false)}
- else if(id==='scan'||id==='aerial')audio.scan(id==='aerial',R.area(id,to).some(i=>s.enemy[i]?.hp));
+ else if(R.recon(id))audio.scan(id!=='scan',R.area(id,to).some(i=>s.enemy[i]?.hp));
  else audio.cue(id);
  effect(to,id);
+ if(s.won!==null){
+   const gen=generation;
+   wait(id==='nuke'?2650:1850).then(()=>{if(gen===generation)completeDuel()})
+ }
 }
 function press(e,k){
  if(e.button!==0||swap||!playable()||R.block(s,k<0?'basic':s.hand[k]))return;
@@ -1941,7 +2211,7 @@ function modal(title,cap,copy='',canClose=true,wide=false){
  if(canClose)audio.cue('panel');
  const pop=$('pop');pop.className=wide?'wide':'';
  $('front').inert=true;
- if(overlay.hidden){pauseAt=clock();previousFocus=document.activeElement}
+ if(overlay.hidden){pauseAt=s?.peer?0:clock();previousFocus=document.activeElement}
  for(const node of table.querySelectorAll(':scope > header,#view,#rail,#console'))node.inert=true;
  overlay.hidden=false;
  pop.innerHTML='<div class="cap"></div><h2 id="popTitle"></h2>'+copy;
@@ -2009,21 +2279,21 @@ $('sound').onclick=()=>mixer(false);
 function instructions(){
  if(!s.ready&&!s.peer)return;
  const pop=modal('How to play','Borderline ’79 · Field manual',
- '<p><strong>One shot per turn.</strong> Scout the Enemy Base with Satellite or Aerial Recon. One amber tile holds Fire Control. Use Aim for a free Standard Shell or choose a shell card. Pick any tile, then press Fire.</p>'+
- '<p><strong>Two card plays.</strong> Blue numbers are costs. Start with 1 Card Point. Gain 1 more every two rounds through Round 9. Your budget rises to 7 in Round 11 and 8 in Round 13. Points refill each turn.</p>'+
- '<p><strong>Keep your options.</strong> Draw one each round, plus enough to reach three cards. Keep up to five. Swap once for 1 point, free after a damaging hit last turn or if no card is playable at the start. Used orders reshuffle when needed.</p>'+
- '<p><strong>Score by destroying targets.</strong> Command Center 3 VP, Fire Control and Armored Brigade 2 VP, other pieces 1 VP, Backup HQ 0 VP. Spotter adds 1 VP on a hit.</p>'+
- '<p><strong>Enemy intel.</strong> Red eyes mark tracked targets. A question mark marks an old contact after a move. Dots show tiles last seen empty. Review the opponent’s orders for scans and strikes. Open Fire Control for bonuses and requirements.</p>'+
- '<p><strong>Round 11 · DEFCON 2.</strong> Each side gets two Nuclear Shells. If command falls, rebuild with Backup HQ. Play three more rounds after the first launch, ending by Round 15. Highest VP wins.</p>');
+ '<div class="list"><p><strong>Destroy every enemy military target.</strong> Each original piece counts. A deployed Backup HQ adds one target. The counters beside the flags show survivors. The first side reduced to zero loses immediately.</p>'+
+ '<p><strong>Three card plays. One shot.</strong> The blue number is the Card Point cost. Spend 2 per turn at first. Gain 1 more every two rounds, up to 8. Unspent points expire. Cards refill immediately to five. Swap once for 1 CP, free after a damaging hit or if no card is playable at turn start.</p>'+
+ '<p><strong>Aim and Fire.</strong> Aim fires a free Standard Shell. A shell card replaces it. Subtract armor from Power, then subtract that damage from HP. For example, 3 Power against 1 armor removes 2 HP. A target at 0 HP is destroyed.</p>'+
+ '<p><strong>Read the map.</strong> Scout amber tiles for Fire Control. Fire anywhere, even through fog. Fire at a scouted tile to reveal one more. From Round 11 every shot reveals two more while fog remains. At full coverage every position refreshes. Red eyes mark tracked targets, question marks show old contacts and dots mark previously empty tiles.</p>'+
+ '<p><strong>Round 11.</strong> Command Center or Backup HQ lets you spend 7 CP on a Nuclear Shell. Each side has two. The war continues until the last target falls.</p>'+
+ '<p><strong>Timer.</strong> The countdown ends your turn automatically. Training is untimed. Online turns last 60 seconds, even in menus.</p></div>');
  if(!s.peer)clockOption(pop);
- else pop.insertAdjacentHTML('beforeend','<p>In friend matches, scouted tiles show your last report. A brigade can move after a scan. The clock is off.</p>');
+ else pop.insertAdjacentHTML('beforeend','<p>In friend matches, scouted tiles show your last report. A brigade can move after a scan until all 32 tiles are covered.</p>');
  row(pop,button('Resume',hide,'mainBtn'),...s.peer?[button('Game menu',pauseMenu)]:[button('Restart vs AI',()=>confirmLeave(true)),button('New tutorial game',()=>reset(true)),button('Game menu',pauseMenu)])
 }
 function showDeck(){
  if(!s.ready)return;
  const pop=modal('Your deck',s.deck.length+' to draw  /  '+s.used.length+' played',
- '<p>Draw one each round and refill to at least three. Keep up to five. Reserve cards arrive first. At five, a regular card returns to the deck to make room.</p>'+
- '<p>'+s.discard.length+' spent orders will reshuffle when needed. Play up to two cards each turn.</p>'+
+ '<p>Keep five cards. After every play your hand refills. If command falls, one Backup HQ can enter your hand. Reserve cards replace a regular order.</p>'+
+ '<p>'+s.discard.length+' spent orders will reshuffle when needed. Play up to three cards each turn.</p>'+
  '<p><strong>Nuclear Shell</strong> · '+s.ammo[0]+' in reserve. Available from Round 11 with a Command Center or Backup HQ.</p><div class="list"></div>');
  const list=pop.querySelector('.list');
  [...new Set(s.deck)].sort().forEach(id=>{const e=document.createElement('div');e.className='line';e.textContent=s.deck.filter(x=>x===id).length+' × '+C[id].name+'  ·  '+C[id].cost+' pts  ·  '+C[id].desc;list.append(e)});
@@ -2031,17 +2301,17 @@ function showDeck(){
 }
 function history(){
  if(!s.ready)return;
- const pop=modal('Action history','Public orders','<p>Both sides see played orders. Check enemy intel for enemy sightings at Home Base.</p><div class="list"></div>');
+ const pop=modal('Action history','Orders and damage','<p>Both sides see played orders. Check enemy intel for enemy sightings at Home Base.</p><div class="list"></div>');
  for(const entry of s.history.length?s.history:['No cards played yet.']){const d=document.createElement('div');d.className='line';d.textContent=entry;pop.querySelector('.list').append(d)}
  row(pop,button('Close',hide,'mainBtn'),button(rival()+' orders',()=>ordersPanel()),button('Your deck',showDeck))
 }
 function welcome(){
  const pop=modal('Borderline ’79','First game · USA command',
- '<p class="objective">Find the Soviet base under the fog. Destroy more valuable targets than your opponent to win.</p>'+
+ '<p class="objective">Find and destroy every enemy military target. The numbers beside the flags count survivors. The first side at zero loses.</p>'+
  '<div class="briefList">'+
- '<div><b>01</b><span><strong>Choose your orders</strong>Keep three of five cards. Start with Satellite to scout.</span></div>'+
- '<div><b>02</b><span><strong>Fire once per turn</strong>Play up to two cards. The standard cannon fires for free.</span></div>'+
- '<div><b>03</b><span><strong>Prepare for Round 11</strong>Protect your Command Center for the nuclear rounds.</span></div></div>',false);
+ '<div><b>01</b><span><strong>Choose your orders</strong>Keep three cards. Two more arrive for free. Choose Satellite for your first scan.</span></div>'+
+ '<div><b>02</b><span><strong>Fire once per turn</strong>Play up to three cards. Use Aim for a free shot or fire a shell card.</span></div>'+
+ '<div><b>03</b><span><strong>Prepare for Round 11</strong>Keep command alive to fire nuclear shells. The war continues until one base falls.</span></div></div>',false);
  pop.classList.add('briefing');
  const proceed=button('Next ›',()=>{rememberGuide();openingHand()},'mainBtn');
  row(pop,proceed,button('Skip tutorial',()=>{guided=false;rememberGuide();openingHand()}));
@@ -2053,7 +2323,7 @@ function openingHand(){
  '<p id="draftHint"></p><div class="pickrow"></div>',false,true);
  const ok=button('Keep 0 / 3',()=>{
    if(!R.deal(s,choices))return;
-   orientation=guided;audio.cue('turn');hide();until=clock()+25000;
+   orientation=guided?1:0;audio.cue('turn');hide();resetClock();
    if(s.peer){
      s.peer.localReady=true;s.ready=false;
      if(!transmit({type:'ready'}))return;
@@ -2066,9 +2336,9 @@ function openingHand(){
    const count=choices.length;
    ok.disabled=count!==3;ok.textContent=ok.disabled?'Keep '+count+' / 3':'Start Round 1';
    const scout=choices.some(k=>s.opening[k]==='scan');
-   put('draftHint',count===3?'Ready. Press Start Round 1 or select a card again to change it.':
-     guided&&!scout?'Select Satellite to scout with your first Card Point. Keep three cards in total.':
-     'Choose '+(3-count)+' more card'+(count===2?'':'s')+'. Blue numbers are costs. You have 1 Card Point in Round 1.');
+   put('draftHint',count===3?'Press Start Round 1. Two free draws complete your five-card hand.':
+     guided&&!scout?'Choose Satellite to scout. Then keep two more orders. The blue numbers show Card Point costs.':
+     'Choose '+(3-count)+' more card'+(count===2?'':'s')+'. Start with 2 Card Points. Higher-cost cards stay in hand for later.');
    [...pop.querySelectorAll('.order')].forEach((b,k)=>{
      b.setAttribute('aria-pressed',String(choices.includes(k)));
      b.classList.toggle('recommended',guided&&!scout&&count<3&&s.opening[k]==='scan')
@@ -2092,45 +2362,59 @@ function openingHand(){
 }
 function guideTurn(){
  document.querySelectorAll('.teach').forEach(el=>el.classList.remove('teach'));
- const on=guided&&playable()&&s.turn===1;
+ const on=guided&&playable()&&s.turn<=2;
  $('coach').hidden=!on;table.classList.toggle('guiding',on);
  if(!on)return;
  const focus=el=>el?.classList.add('teach');
  const speak=(step,text,el)=>{put('step',step);put('advice',text);focus(el)};
  $('nextHint').hidden=!orientation;
  if(orientation){
-   speak('Home Base','These 16 pieces are yours. Protect the Command Center. Press Next to plan your first shot.',$('homeTab'))
+   if(s.turn===2){
+     if(orientation===1)speak('Enemy intel','This counts home tiles the USSR has seen. Red eyes are tracked targets. Move a brigade to leave a false contact.',$('intel'));
+     else if(orientation===2)speak('Orders','The middle panel replays each enemy card. The clock icon opens the full record, including damage and coordinates.',$('orders'));
+     else speak('Keep fighting','Your clock starts in Round 3. Use up to three cards and one shot. Press Next, then choose a card or Aim.',$('clock'))
+   }else if(orientation===1){
+     const hq=s.home.findIndex(p=>p?.t===0);
+     speak('Defend','Your Command Center is at '+coord(hq)+'. Each blue pip is 1 HP. Lose all 16 targets and you lose the match.',tiles[hq])
+   }else if(orientation===2)speak('Card Points','You have 2 Card Points (CP). Blue numbers are costs. Playing a 1 CP card leaves 1 CP and draws a replacement.',$('budget'));
+   else speak('One shot','Aim fires a free shell. Shell cards use the same shot. Enemy survivors must reach zero. Press Next to scout.',$('gun'))
  }else if(swap){
    speak('Swap','Pick a regular card to exchange it, or press Cancel to keep your hand.',$('swap'))
  }else if(sel){
-   if(sel.to>=0||onPlay())speak('Confirm',onPlay()?'Press Play card to spend its cost.':'Press Fire at '+coord(sel.to)+' to use your shot. Cancel keeps it available.',$('confirm'));
+   if(sel.to>=0||onPlay())speak('Confirm',onPlay()?'Press Play card to spend its cost.':'Check Power and HP below. Fire at '+coord(sel.to)+(R.known(s,sel.to)?' and survey another tile.':' through fog. Scouted shots reveal one more tile.')+' Cancel keeps your shot.',$('confirm'));
    else if(sel.id==='scan'){
      const sites=signalTiles();
      speak('Scout',sites.length?'Select an amber ? tile to reveal it. One of the three holds Fire Control.':'Choose an unscouted tile to reveal it.');
      sites.forEach(i=>focus(tiles[i]))
-   }else if(actionCard(sel.id)){
+   }else if(R.recon(sel.id))speak('Recon','Choose a highlighted area. Each outlined tile will be revealed.');
+   else if(actionCard(sel.id)){
      const found=s.seen.find(i=>s.enemy[i]?.hp);
      speak('Target',found===undefined?'Pick any enemy tile. You can fire through fog even without a scan.':'Select '+coord(found)+' to hit the revealed target, or take a chance on a hidden tile.',tiles[found])
    }else speak('Order',sel.from>=0?'Choose an adjacent highlighted space to finish the move.':'Select a highlighted piece or press Cancel.')
  }else if(s.fired){
-   speak('Handover',s.hit?'Hit confirmed. Destroy targets for VP. Press End Turn to watch the Soviet response.':'Shot spent. Press End Turn to watch the Soviet response.',$('end'))
- }else if(s.hand.includes('scan')&&!R.block(s,'scan')){
-   speak('Scout','Select Satellite in your hand. Its blue 1 costs your first Card Point.',hand.querySelector('[data-id="scan"]'))
+   const strike=s.lastStrike;
+   speak('After impact',(strike.score?'Target destroyed. '+s.remaining[1]+' enemies remain. ':s.hit?'Hit. Reduce HP to zero to destroy it. ':'No damage. Try the newly scouted tile next turn. ')+'Press End Turn to watch the response.',$('end'))
+ }else if(!s.seen.length&&s.hand.includes('scan')&&!R.block(s,'scan')){
+   speak('Scout','Select Satellite. Its blue 1 spends one of your two Card Points. A scan reveals the target without using your shot.',hand.querySelector('[data-id="scan"]'))
  }else{
    const empty=s.seen.length&&!s.seen.some(i=>s.enemy[i]?.hp);
    speak('Aim',(empty?'Empty tile. Try another location. ':'')+'Press Aim for your free Standard Shell. You can fire once per turn.',$('gun'))
  }
 }
-$('nextHint').onclick=()=>{orientation=false;audio.cue('panel');info();document.querySelector('.teach')?.focus({preventScroll:true})};
-$('skipHint').onclick=()=>{guided=orientation=false;until=clock()+25000;info();audio.cue('return')};
+$('nextHint').onclick=()=>{
+ orientation=orientation>=3?0:orientation+1;
+ audio.cue('panel');info();
+ if(!orientation)document.querySelector('.teach')?.focus({preventScroll:true})
+};
+$('skipHint').onclick=()=>{guided=orientation=false;resetClock();info();audio.cue('return')};
 function finishGuide(){
- guided=orientation=false;guideTurn();
- const pop=modal('Your turn again','Round 2 · Tutorial complete',
-   '<p><strong>Keep your options open.</strong> You start each turn with at least three cards. Play up to two. Unspent points expire, but cards stay in your hand.</p>'+
-   '<p><strong>Score on destruction.</strong> Command Center is worth 3 VP, Fire Control and Armored Brigade 2 VP. A damaging hit earns a free swap next turn.</p>'+
-   '<p><strong>Watch their scouts.</strong> Select USSR intel for exposed tiles and USSR orders to review their cards. Select Fire Control for your bonuses and card requirements.</p>'+
-   '<p>Both sides get ten conventional rounds. Nuclear Shells unlock in Round 11. Press <strong>?</strong> for the full rules.</p>',false);
- const next=button('Next · Play Round 2',hide,'mainBtn');row(pop,next);next.focus()
+ orientation=1;guideTurn();
+ const impact=s.lastStrike;
+ const pop=modal('Your turn again','Round 2 · Reading the battlefield',
+   '<p><strong>USSR fired at '+coord(impact.i)+'.</strong> '+shotSummary(impact)+'.</p>'+
+   '<p>Both hands refill to five. You have <strong>'+s.left+' Card Points</strong> again. '+(s.bonus?'Your last hit earned a free swap.':'Damage an enemy to earn a free swap next turn.')+'</p>'+
+   '<p>Use Repair to restore 1 HP, Armor to block 1 damage, or Move to dodge a follow-up. Press Next to review the enemy report.</p>',false);
+ const next=button('Next · Play Round 2',()=>{hide();guideTurn();$('nextHint').focus()},'mainBtn');row(pop,next);next.focus()
 }
 function reset(tutorial=false,host=null){
  if(host===null)leaveLink();
@@ -2144,12 +2428,19 @@ function reset(tutorial=false,host=null){
  $('incoming').querySelector('.dispatch').className='dispatch '+(rival()==='USA'?'us':'su');
  $('incoming').querySelector('strong').textContent=rival();
  side='home';lastShotAt=0;tick=-1;
- audio.clear();audio.cue('deal');$('fx').replaceChildren();until=clock()+25000;
+ audio.clear();audio.cue('deal');$('fx').replaceChildren();resetClock();
  show('',true);
  if(guided)welcome();else openingHand()
 }
 function finalScore(){
- const p=modal(s.won===0?'Draw':(s.won>0?ally():rival())+' wins','Final score','<p><strong>'+ally()+' '+s.scores[0]+' VP</strong>  ·  '+rival()+' '+s.scores[1]+' VP</p>',false);
+ const winner=s.won>0?ally():rival(),loser=s.won>0?rival():ally(),strike=s.lastStrike;
+ const losses=strike.hits.filter(h=>!h.after).map(h=>R.names[h.type]+' at '+coord(h.i)).join(' and ');
+ const metric=(title,pair)=>'<div><span>'+title+'</span><b>'+pair[0]+'</b><b>'+pair[1]+'</b></div>';
+ const p=modal(winner+' wins','After-action report · Round '+s.turn,
+   '<p class="objective">'+winner+' fired <strong>'+C[strike.id].name+'</strong> at '+coord(strike.i)+', destroying '+losses+'. '+loser+' has no military targets left.</p>'+
+   '<div class="tally">'+metric('Final count',[ally(),rival()])+metric('Survivors',s.remaining)+metric('Targets destroyed',s.scores)+metric('Damage dealt (HP)',s.damage)+metric('Shots fired',s.shots)+metric('Tiles scouted',[s.seen.length+'/32',Object.keys(s.observed).length+'/32'])+'</div>'+
+   '<div class="cap">Final strike</div><div class="list lastHits">'+strike.hits.map(h=>'<div class="line">'+coord(h.i)+' · '+R.names[h.type]+' · '+h.power+' Power'+(h.armor?' − 1 armor':'')+' · '+h.before+' → '+h.after+' HP'+(!h.after?' · Destroyed':'')+'</div>').join('')+'</div>'+
+   '<p>Each side started with 16 targets. A deployed Backup HQ counts as one more. The first side to lose every target loses the match.</p>',false);
  row(p,button(s.peer?'New game vs AI':'Restart vs AI',()=>reset(),'mainBtn'),button('Main menu',mainMenu),button(rival()+' orders',()=>ordersPanel()));p.querySelector('button').focus()
 }
 async function showOrder(event,before){
@@ -2160,30 +2451,33 @@ async function showOrder(event,before){
  put('enemyBudget',left+' / '+s.base+' Card Points');
  put('eventKind','Order '+list.childElementCount+' · '+(event.cost?event.cost+' pts':'Free'));
  put('eventName',C[id].name);
- put('eventSummary',id==='nuke'?'Blast · '+targets.map(coord).join(' · '):text);
+ put('eventSummary',shot?shotSummary(s.lastStrike):text);
  $('incoming').hidden=false;
- map();chrome();info(rival()+' · '+C[id].name+' · '+text);
+ map();chrome();info(rival()+' · '+C[id].name+' · '+(shot?shotSummary(s.lastStrike):text));
  targets.forEach(i=>tiles[i].classList.add('observing'));
  if(targets.length)put('marker',(shot?'Strike · ':'Scan · ')+targets.map(coord).join(' · '));
  if(shot){
   audio.cue(id==='nuke'?'defcon':'incoming');
   effect(target,id);playImpact(id,target,before,s.home,true)
  }else if(targets.length){
-  audio.scan(id==='aerial');effect(target,id)
+  audio.scan(id!=='scan');effect(target,id)
  }else audio.cue(id==='swap'?'supply':id==='pass'?'end':id);
  await wait(id==='nuke'?2300:shot?1560:id==='swap'?950:1300)
 }
 async function end(force=false){
  if(!playable())return;
+ const expired=force&&hasClock()&&clock()>=until;
+ if(expired)s.history.unshift('Round '+s.turn+' · '+ally()+' · Time expired. '+(s.fired?'Shot used.':'Shot forfeited.'));
  if(!s.fired&&!force){
   const p=modal('Skip your shot?','End turn','<p>You can still fire one Standard Shell for free.</p>');
   row(p,button('Aim',()=>{hide();select(-1,true)},'mainBtn'),button('End without firing',()=>{hide();end(true)}));return
  }
- const gen=generation;stopDrag(null);cancel(false);s.ready=false;
+ const gen=generation;stopDrag(null);cancel(false);s.ready=false;guided=guided&&s.turn===1;orientation=false;
  audio.cue('end');
  if(s.peer){endDuelTurn();return}
- show('Your turn is over. Waiting for the opponent…');
- if(clock()-lastShotAt<700)await wait(670);
+ show(expired?'Time expired. Passing the turn.':'Your turn is over. Waiting for the opponent…');
+ const tail=(s.lastStrike?.id==='nuke'?2100:1250)-(clock()-lastShotAt);
+ if(tail>0)await wait(tail);
  if(gen!==generation)return;
  side='home';$('fx').replaceChildren();map();
  const before=s.home.map(v=>v?.hp),priorLevel=R.level(s);
@@ -2201,10 +2495,10 @@ async function end(force=false){
  }
  audio.cue(priorLevel>2&&R.level(s)===2?'defcon':'turn');
  if(drawn.length)audio.cue('pick');
- until=clock()+25000;
- const report=drawn.length?'Drew '+drawn.map(k=>C[k].name).join(' + ')+'. ':'Full hand. ';
- const stage=s.turn===11?'DEFCON 2. '+(R.has(s.home,0,8)?'Nuclear Shell ready.':'Rebuild with Backup HQ.'):s.turn===10?'Last conventional round. Nuclear Shells unlock next round.':s.ending!==null?'Final rounds · '+(Math.min(s.ending,15)-s.turn+1)+' left.':hint();
- show(report+(s.bonus?'Free swap. ':'')+stage,true,!!drawn.length);
+ resetClock();
+ const report=drawn.length?'Drew '+drawn.map(k=>C[k].name).join(' + ')+'. ':'';
+ const stage=s.turn===11?'Nuclear phase. '+(R.has(s.home,0,8)?'Nuclear Shell ready.':'Command required.'):s.turn===10?'Last conventional round. Nuclear Shells unlock next round.':s.turn===5?'4 CP. Radar Sweep can scout five tiles. Choose a card or Aim.':s.turn===7?'5 CP. Barrage hits a cluster of three tiles. Check the preview before firing.':s.turn===9?'6 CP. Air Strike hits three tiles in a row. Look for groups.':hint();
+ show((expired?'Last turn timed out. ':'')+report+(s.bonus?'Free swap. ':'')+stage,true,!!drawn.length);
  if(guided&&s.turn===2)finishGuide()
 }
 $('rules').onclick=instructions;$('history').onclick=history;$('deck').onclick=showDeck;$('end').onclick=()=>end();
@@ -2239,7 +2533,7 @@ document.addEventListener('keydown',e=>{
 });
 setInterval(()=>{
  if($('mixer'))mixerState();
- if(hasClock()&&playable()&&overlay.hidden){timerText();if(clock()>=until)end(true)}
+ if(hasClock()&&playable()&&(overlay.hidden||s.peer)){timerText();if(clock()>=until){if(!overlay.hidden)hide();end(true)}}
 },180);
 boardFocus(false);$('pressStart').focus({preventScroll:true});
 })();
