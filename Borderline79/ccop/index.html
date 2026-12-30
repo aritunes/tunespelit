@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-track-db="-3.7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -505,10 +505,12 @@ const TableAudio = (() => {
  'use strict';
  const storageKey='borderline79.mixer.1';
  const defaults={music:54,combat:83,ui:78,muted:false};
- // Fixed trim before the user's Music fader, independent of stored preferences.
- const musicTrim=10**(-22/20);
- // Match the CCOP master (-10.5 LUFS) to the previous remix (-14.2 LUFS).
- const trackGain=10**(-3.7/20);
+ // Apply the mix independently of the user's saved sliders and mute state.
+ const db=value=>10**(value/20);
+ const musicTrim=db(-18);
+ const trackGain=db(Number(document.documentElement.dataset.trackDb||0));
+ const trim={music:1,combat:db(-7),ui:db(-2)};
+ const channelLevel=id=>trim[id]*settings[id]/100;
  const settings={...defaults};
  try {
    const saved=JSON.parse(localStorage.getItem(storageKey));
@@ -525,7 +527,7 @@ const TableAudio = (() => {
    icon.setAttribute('aria-label','Audio settings'+(settings.muted?', muted':''));
    if(!master)return;
    ramp(master.gain,settings.muted?0:.93,.006);
-   for(const id of Object.keys(bus))ramp(bus[id].gain,settings[id]/100);
+   for(const id of Object.keys(bus))ramp(bus[id].gain,channelLevel(id));
  }
  function change(key,value){
    settings[key]=value;
@@ -567,7 +569,7 @@ const TableAudio = (() => {
        limit.threshold.value=-7;limit.knee.value=6;limit.ratio.value=12;
        limit.attack.value=.003;limit.release.value=.19;limit.connect(ctx.destination);
        master=gain(limit,0);
-       for(const id of ['music','combat','ui'])bus[id]=gain(master,settings[id]/100);
+       for(const id of ['music','combat','ui'])bus[id]=gain(master,channelLevel(id));
        duck=gain(bus.music);
        uiDuck=gain(duck);
        noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
@@ -598,7 +600,7 @@ const TableAudio = (() => {
    // Fade old previews on their own buses. A new play can start immediately.
    for(const id of ['combat','ui']){
      ramp(bus[id].gain,0,.005);
-     bus[id]=gain(master,settings[id]/100)
+     bus[id]=gain(master,channelLevel(id))
    }
    for(const v of voices)v.stop(ctx.currentTime+.036);
    voices.clear();
@@ -666,18 +668,18 @@ const TableAudio = (() => {
      ping(338,.24,.122,a,299,'triangle');ping(411,.21,.067,a,367,'triangle')
    }
  }
- // Keep quiet radio and targeting cues clear during the orchestral peaks.
+ // Routine clicks leave the music steady. Only key signals need space.
  function clearForCue(hold){
    if(!settings.ui)return;
    const t=ctx.currentTime,g=uiDuck.gain;
    const current=g.value;
    g.cancelScheduledValues(t);g.setValueAtTime(current,t);
-   g.linearRampToValueAtTime(.32,t+.008);
-   g.setTargetAtTime(1,t+hold,.24)
+   g.linearRampToValueAtTime(db(-1.5),t+.035);
+   g.setTargetAtTime(1,t+hold,.14)
  }
  function cue(id){
    if(!active())return;
-   clearForCue(['won','lost','nuclear','defcon','backup'].includes(id) ? .55 : .22);
+   if(['won','lost','nuclear','defcon','backup','incoming','turn'].includes(id))clearForCue(.32);
    switch(id){
      case 'home':relay();ping(530,.16,.075,.05,490);break;
      case 'enemy':radio();relay(.02,.84);ping(312,.16,.093,.07,288);break;
@@ -707,7 +709,7 @@ const TableAudio = (() => {
  }
  function scan(wide,found){
    if(!active())return;
-   clearForCue(wide ? .65 : .48);
+   clearForCue(wide ? .48 : .29);
    radio();
    for(let i=0;i<(wide?3:1);i++)ping(1260,.31,.06,.035+.105*i,1090);
    const d=wide ? .41 : .25;
@@ -723,8 +725,8 @@ const TableAudio = (() => {
    if(settings.combat){
      const current=g.value;
      g.cancelScheduledValues(t);g.setValueAtTime(current,t);
-     g.linearRampToValueAtTime(big ? .18 : .44,t+.047);
-     g.setTargetAtTime(1,t+(big?1.92:.51),big ? .95 : .39)
+     g.linearRampToValueAtTime(db(big ? -3.5 : -2),t+.055);
+     g.setTargetAtTime(1,t+(big ? .85 : .30),big ? .46 : .23)
    }
    if(!incoming)sample('salvo',0,big ? .72 : heavy ? .57 : .41,big ? .8 : rate,-.14);
    const d=incoming ? .016 : big ? .21 : .136;
